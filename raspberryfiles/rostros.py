@@ -1,14 +1,3 @@
-"""Verificacion facial del conductor con YuNet (deteccion) y SFace (reconocimiento).
-
-Ambos modelos son ONNX y corren con el modulo DNN de OpenCV. Cada conductor
-registrado se guarda como varios descriptores de 128 valores (uno por muestra).
-Al comparar se usa la similitud coseno contra la mejor muestra de cada conductor.
-
-Resultados posibles:
-- autorizado: varios cuadros coinciden claramente con el mismo conductor.
-- no_reconocido: varios cuadros con rostro util y ninguno se parece a un conductor.
-- no_concluyente: sin rostro util, poca luz, rostro pequeno o comparacion dudosa.
-"""
 import itertools
 import json
 import math
@@ -21,18 +10,16 @@ ARCHIVO_YUNET = "face_detection_yunet_2023mar.onnx"
 ARCHIVO_SFACE = "face_recognition_sface_2021dec.onnx"
 CONDUCTORES = Path.home() / "dashguard" / "rostros" / "conductores.json"
 
-CONFIANZA_DETECCION = 0.8   # la imagen reducida baja un poco la confianza de YuNet
-LADO_MINIMO_PX = 60       # medido en la imagen original
-ANCHO_DETECCION = 320     # YuNet busca la cara en una copia reducida, mucho mas rapida
-# SFace recomienda 0.363 de coseno para "misma persona". Debajo de 0.25 se
-# considera otra persona; entre ambos valores la comparacion es dudosa.
-# Pendiente calibrar con personas registradas y no registradas.
+CONFIANZA_DETECCION = 0.8
+LADO_MINIMO_PX = 60
+ANCHO_DETECCION = 320
+# falta calibrar con mas gente
 UMBRAL_AUTORIZADO = 0.363
 UMBRAL_DESCONOCIDO = 0.25
 MUESTRAS_REGISTRO = 8
 SEGUNDOS_REGISTRO = 60
 PAUSA_ENTRE_MUESTRAS_S = 0.8
-CONSISTENCIA_MINIMA = 0.5  # similitud media entre muestras de la misma persona
+CONSISTENCIA_MINIMA = 0.5
 CUADROS_AUTORIZADO = 3
 CUADROS_DESCONOCIDO = 5
 SEGUNDOS_MAXIMOS = 30
@@ -40,8 +27,6 @@ PAUSA_ENTRE_CUADROS_S = 0.4
 
 
 class Rostros:
-    """Carga los modelos; se crea solo cuando se va a usar para no ocupar memoria."""
-
     def __init__(self, carpeta=MODELOS):
         import cv2
 
@@ -54,11 +39,6 @@ class Rostros:
         self._cv2 = cv2
 
     def cara_principal(self, imagen):
-        """Cara mas grande de la imagen. Devuelve (cara, None) o (None, motivo).
-
-        Las coordenadas se regresan en la escala de la imagen original, que es
-        la que usa SFace para alinear y recortar la cara.
-        """
         alto, ancho = imagen.shape[:2]
         escala = min(1.0, ANCHO_DETECCION / ancho)
         reducida = imagen if escala == 1.0 else self._cv2.resize(
@@ -68,7 +48,7 @@ class Rostros:
         if caras is None or len(caras) == 0:
             return None, "sin_rostro"
         cara = max(caras, key=lambda c: c[2] * c[3]).copy()
-        cara[:14] /= escala  # caja y 5 puntos de referencia; el indice 14 es la confianza
+        cara[:14] /= escala
         if min(cara[2], cara[3]) < LADO_MINIMO_PX:
             return None, "rostro_pequeno"
         return cara, None
@@ -85,7 +65,6 @@ def similitud(a, b):
 
 
 def mejor_coincidencia(descriptor, conductores):
-    """(conductor_id, similitud) del conductor mas parecido."""
     mejor = (None, -1.0)
     for conductor_id, datos in conductores.items():
         for muestra in datos["descriptores"]:
@@ -96,7 +75,6 @@ def mejor_coincidencia(descriptor, conductores):
 
 
 def decidir(lecturas):
-    """lecturas: lista de (conductor_id, similitud) de cuadros con rostro util."""
     coincidencias = Counter(c for c, s in lecturas if s >= UMBRAL_AUTORIZADO)
     if coincidencias:
         conductor, veces = coincidencias.most_common(1)[0]
@@ -110,7 +88,6 @@ def decidir(lecturas):
 
 def verificar(rostros, conductores, obtener_cuadro, segundos=SEGUNDOS_MAXIMOS,
               pausa=PAUSA_ENTRE_CUADROS_S, reloj=time.monotonic, esperar=time.sleep):
-    """Analiza cuadros hasta tener un resultado claro o agotar el tiempo."""
     inicio = reloj()
     lecturas, motivos, cuadros = [], Counter(), 0
     resultado, conductor = "no_concluyente", None
@@ -152,7 +129,6 @@ def guardar_conductores(conductores, ruta=CONDUCTORES):
 
 
 def verificar_en_camara(ruta_conductores=CONDUCTORES):
-    """Verificacion completa con la camara del vehiculo."""
     conductores = cargar_conductores(ruta_conductores)
     if not conductores:
         return dict(resultado="no_concluyente", conductor_id=None, cuadros=0,
@@ -171,10 +147,6 @@ def consistencia(descriptores):
 
 
 def capturar_muestras(muestras=MUESTRAS_REGISTRO, segundos=SEGUNDOS_REGISTRO, aviso=print):
-    """Toma varias muestras del rostro frente a la camara para registrarlo.
-
-    Lanza RuntimeError con un mensaje claro si no se logra un registro confiable.
-    """
     import camara
 
     modelo = Rostros()

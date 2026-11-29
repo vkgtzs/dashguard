@@ -1,5 +1,3 @@
-// Validación de los registros que envía el dispositivo.
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const FECHA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
@@ -50,7 +48,7 @@ const validadores = {
       sesion_id: uuid(d.sesion_id, 'sesion_id'),
       fecha: fecha(d.fecha),
       distancia_m: numero(d.distancia_m, 'distancia_m', 0, 5e6),
-      valido: d.valido ?? null,  // null: la Raspberry aun no calificaba los recorridos
+      valido: d.valido ?? null,
     };
   },
 
@@ -64,7 +62,6 @@ const validadores = {
     hdop: numeroOpcional(d.hdop, 'hdop', 0, 100),
   }),
 
-  // posicion del vehiculo fuera de un recorrido (estacionado)
   posicion: d => ({
     fecha: fecha(d.fecha),
     latitud: numero(d.latitud, 'latitud', -90, 90),

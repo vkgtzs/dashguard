@@ -1,6 +1,3 @@
-// Modelos con los mismos campos que devuelve el backend (rutas /api).
-
-/// Nivel de bateria del UPS que reporto la Raspberry por ultima vez
 class Bateria {
   const Bateria({required this.porcentaje, required this.cargando, this.fecha});
 
@@ -15,7 +12,6 @@ class Bateria {
       );
 }
 
-/// Zona permitida: circulo con centro y radio; al salir el vehiculo manda una alerta
 class Zona {
   const Zona({required this.latitud, required this.longitud, required this.radioM});
 
@@ -51,20 +47,15 @@ class Dispositivo {
   final int limiteVelocidadKmh;
   final DateTime? vistoEn;
 
-  /// Ultimo punto de GPS recibido, o null si nunca ha enviado ubicacion
   final Punto? ultimaPosicion;
 
-  /// true si su ultimo recorrido todavia no termina
   final bool enRecorrido;
   final int recorridos;
 
-  /// Suma de la distancia de todos sus recorridos terminados
   final double distanciaTotalM;
 
-  /// null si la Raspberry nunca ha reportado bateria
   final Bateria? bateria;
 
-  /// null si no tiene zona permitida
   final Zona? zona;
 
   Dispositivo conLimite(int limite) => _copia(limite, zona);
@@ -117,14 +108,11 @@ class Sesion {
   final DateTime inicio;
   final DateTime? fin;
 
-  /// 'autorizado', 'no_reconocido', 'no_concluyente' o null si aun no hay resultado
   final String? verificacion;
   final double? distanciaM;
 
-  /// Nombre del conductor reconocido, si lo hubo.
   final String? conductor;
 
-  /// false si no hubo un viaje real (dispositivo movido sin viajar); null si esta en curso
   final bool? valido;
 
   factory Sesion.fromJson(Map<String, dynamic> j) => Sesion(
@@ -178,7 +166,6 @@ class Alerta {
   final String id;
   final String dispositivoId;
 
-  /// 'conductor_no_reconocido', 'verificacion_no_concluyente' o 'exceso_velocidad'
   final String tipo;
   final DateTime fecha;
   final bool leida;
@@ -186,7 +173,6 @@ class Alerta {
   final double? latitud;
   final double? longitud;
 
-  /// Datos extra que manda la Raspberry, por ejemplo la velocidad
   final Map<String, dynamic> detalle;
 
   factory Alerta.fromJson(Map<String, dynamic> j) => Alerta(
@@ -207,10 +193,8 @@ class Comando {
 
   final String id;
 
-  /// 'foto', 'video' o 'registro_rostro'
   final String tipo;
 
-  /// 'pendiente', 'completado', 'fallido' o 'expirado'
   final String estado;
   final String? error;
 
@@ -235,7 +219,6 @@ class Evidencia {
 
   final String id;
 
-  /// 'foto' o 'video'
   final String tipo;
   final DateTime fecha;
   final String? dispositivoId;
@@ -266,7 +249,6 @@ class Conductor {
   final String id;
   final String nombre;
 
-  /// Los conductores inactivos no se reconocen en ningun vehiculo
   final bool activo;
   final bool rostroRegistrado;
   final DateTime? rostroActualizado;
@@ -280,5 +262,4 @@ class Conductor {
       );
 }
 
-/// Una pagina de una lista larga y si quedan mas elementos por pedir
 typedef Pagina<T> = ({List<T> elementos, bool hayMas});

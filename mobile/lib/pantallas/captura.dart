@@ -6,7 +6,6 @@ import '../sesion.dart';
 import 'comunes.dart';
 import 'evidencias.dart';
 
-/// Pregunta si se quiere foto o video y abre la pantalla de espera
 Future<void> elegirCaptura(BuildContext context, Dispositivo dispositivo) async {
   final tipo = await showModalBottomSheet<String>(
     context: context,
@@ -36,7 +35,6 @@ Future<void> elegirCaptura(BuildContext context, Dispositivo dispositivo) async 
   );
 }
 
-/// Envia la solicitud al vehiculo y espera a que llegue la evidencia
 class PantallaCaptura extends StatefulWidget {
   const PantallaCaptura({super.key, required this.dispositivo, required this.tipo});
 

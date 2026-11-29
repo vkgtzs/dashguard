@@ -9,7 +9,6 @@ import 'recorridos.dart';
 import 'ubicacion.dart';
 import 'zona.dart';
 
-/// Detalle de un vehiculo: ubicacion, recorridos, evidencias, captura y limite de velocidad
 class PantallaVehiculo extends StatefulWidget {
   const PantallaVehiculo({super.key, required this.dispositivo});
 
@@ -22,7 +21,6 @@ class PantallaVehiculo extends StatefulWidget {
 class _PantallaVehiculoState extends State<PantallaVehiculo> {
   late Dispositivo _d = widget.dispositivo;
 
-  /// Cambia despues de cada captura para que las listas se vuelvan a consultar
   int _recarga = 0;
 
   Future<void> _capturar() async {

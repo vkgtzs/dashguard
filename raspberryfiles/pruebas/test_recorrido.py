@@ -1,4 +1,3 @@
-# Ejecutar desde raspberryfiles/:  python -m unittest discover -s pruebas -t .
 import json
 import tempfile
 import unittest
@@ -7,7 +6,6 @@ from pathlib import Path
 import almacen
 import dashguard
 
-# ~1 m de latitud en grados
 METRO = 1 / 111195
 
 
@@ -36,7 +34,6 @@ class PruebasRecorrido(unittest.TestCase):
         return self.db.execute("select count(*) from cola where tipo='punto'").fetchone()[0]
 
     def test_viaje_real_es_valido(self):
-        # 3 minutos a ~36 km/h (10 m/s), una lectura cada 0.5 s
         for i in range(360):
             t = i * 0.5
             self.recorrido.registrar(lectura(32.5 + 10 * t * METRO, 36.0), t)
@@ -59,7 +56,6 @@ class PruebasRecorrido(unittest.TestCase):
         self.assertEqual(self.cierre()["distancia_m"], 0)
 
     def test_tres_saltos_seguidos_reinician_la_posicion(self):
-        # la primera posicion era la equivocada: el GPS se queda en otro lugar
         self.recorrido.registrar(lectura(32.5, 20.0), 0)
         for i in range(1, 6):
             self.recorrido.registrar(lectura(32.5 + 2000 * METRO, 20.0), i * 5)
@@ -70,7 +66,7 @@ class PruebasRecorrido(unittest.TestCase):
         for i in range(360):
             t = i * 0.5
             self.recorrido.registrar(lectura(32.5 + 10 * t * METRO, 36.0), t)
-        recuperado = dashguard.Recorrido(self.db)  # simula reinicio con el recorrido abierto
+        recuperado = dashguard.Recorrido(self.db)
         self.assertIsNone(recuperado.id)
         fila = self.db.execute("select datos_json from cola where tipo='sesion_fin'").fetchone()
         self.assertTrue(json.loads(fila[0])["valido"])

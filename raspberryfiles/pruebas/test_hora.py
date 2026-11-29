@@ -1,4 +1,3 @@
-# Ejecutar desde raspberryfiles/:  python -m unittest discover -s pruebas -t .
 import calendar
 import time
 import unittest
@@ -14,7 +13,6 @@ def nmea(cuerpo):
     return f"${cuerpo}*{suma:02X}"
 
 
-# 18 de noviembre de 2026, 16:30:05.50 UTC
 RMC_2026 = nmea("GPRMC,163005.50,A,3231.0000,N,11701.0000,W,0.0,0.0,181126,,,A")
 EPOCA_2026 = calendar.timegm((2026, 11, 18, 16, 30, 5, 0, 0, 0)) + 0.5
 
@@ -25,7 +23,7 @@ class PruebasHoraGPS(unittest.TestCase):
 
     def test_fechas_invalidas(self):
         with self.assertRaises(ValueError):
-            hora_rmc("163005", "180306")  # 2006: reinicio de semana del NEO-6M viejo
+            hora_rmc("163005", "180306")
         with self.assertRaises(ValueError):
             hora_rmc("253005", "181126")
         with self.assertRaises(ValueError):

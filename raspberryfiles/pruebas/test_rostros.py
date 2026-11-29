@@ -1,4 +1,3 @@
-# Ejecutar desde raspberryfiles/:  python -m unittest discover -s pruebas -t .
 import unittest
 
 import rostros
@@ -8,8 +7,6 @@ A, B = "aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-00000000
 
 
 class RostrosFalsos:
-    """Devuelve una secuencia fija: None = sin rostro, lista = descriptor."""
-
     def __init__(self, secuencia):
         self.secuencia = iter(secuencia)
         self.actual = None

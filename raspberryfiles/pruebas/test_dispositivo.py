@@ -1,4 +1,3 @@
-# Ejecutar desde raspberryfiles/:  python -m unittest discover -s pruebas -t .
 import io
 import json
 import tempfile
@@ -62,7 +61,6 @@ class PruebasGPS(unittest.TestCase):
         self.assertFalse(estado.lectura()["valido"])
 
     def test_distancia(self):
-        # Un grado de latitud mide unos 111.2 km.
         self.assertAlmostEqual(distancia_m(19, -99, 20, -99), 111195, delta=50)
         self.assertEqual(distancia_m(19, -99, 19, -99), 0)
 

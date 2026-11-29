@@ -1,4 +1,3 @@
-"""MPU-6050 por I2C y deteccion de inicio/fin de sesion."""
 import math
 import time
 
@@ -13,7 +12,6 @@ def _entero16(datos, inicio):
 
 
 class IMU:
-
     def __init__(self, bus, direccion=0x68):
         self.bus = bus
         self.direccion = direccion
@@ -40,12 +38,11 @@ class IMU:
         return datos
 
     def inicializar(self, muestras=500, esperar=time.sleep):
-        # Calibra el giroscopio; el sensor debe estar quieto.
         try:
-            self.bus.write_byte_data(self.direccion, 0x6B, 0)  # Salir de suspensión.
+            self.bus.write_byte_data(self.direccion, 0x6B, 0)
             esperar(0.1)
-            self.bus.write_byte_data(self.direccion, 0x1B, 0)  # Giroscopio ±250 °/s.
-            self.bus.write_byte_data(self.direccion, 0x1C, 0)  # Acelerómetro ±2 g.
+            self.bus.write_byte_data(self.direccion, 0x1B, 0)
+            self.bus.write_byte_data(self.direccion, 0x1C, 0)
             esperar(2)
             sumas = [0.0, 0.0, 0.0]
             for _ in range(muestras):
@@ -73,8 +70,6 @@ class IMU:
 
 
 class DetectorMovimiento:
-
-    # Umbrales pendientes de calibrar en el vehiculo.
     def __init__(self, umbral_ms2=0.6, umbral_giro=8.0, velocidad_min_kmh=5.0,
                  segundos_inicio=3.0, segundos_fin=120.0):
         self.umbral_ms2 = umbral_ms2
@@ -89,7 +84,7 @@ class DetectorMovimiento:
     def hay_movimiento(self, muestra, velocidad_kmh):
         if velocidad_kmh is not None and velocidad_kmh >= self.velocidad_min_kmh:
             return True
-        if "movimiento" in muestra:  # ya decidido por el ESP32-C3
+        if "movimiento" in muestra:
             return bool(muestra["movimiento"])
         if not muestra.get("imu_valida"):
             return False

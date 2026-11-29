@@ -21,7 +21,6 @@ String? validarContrasena(String contrasena, String confirmacion) {
 void irAlInicio(BuildContext context) =>
     Navigator.of(context).pushNamedAndRemoveUntil('/inicio', (_) => false);
 
-/// Estructura comun de las pantallas de cuenta: fondo blanco, ancho limitado y desplazable
 class _MarcoCuenta extends StatelessWidget {
   const _MarcoCuenta({required this.titulo, required this.hijos});
 
@@ -81,7 +80,6 @@ class _BotonPrincipal extends StatelessWidget {
   }
 }
 
-/// Registro de un supervisor nuevo
 class PantallaCrearCuenta extends StatefulWidget {
   const PantallaCrearCuenta({super.key});
 
@@ -192,7 +190,6 @@ class _PantallaCrearCuentaState extends State<PantallaCrearCuenta> {
   }
 }
 
-/// Confirma el correo con el codigo que envia Supabase al crear la cuenta
 class PantallaVerificarCorreo extends StatefulWidget {
   const PantallaVerificarCorreo({super.key, required this.correo});
 
@@ -271,7 +268,6 @@ class _PantallaVerificarCorreoState extends State<PantallaVerificarCorreo> {
   }
 }
 
-/// Paso 1 de la recuperacion: pedir el codigo por correo
 class PantallaRecuperarContrasena extends StatefulWidget {
   const PantallaRecuperarContrasena({super.key, this.correoInicial = ''});
 
@@ -340,7 +336,6 @@ class _PantallaRecuperarContrasenaState extends State<PantallaRecuperarContrasen
   }
 }
 
-/// Paso 2 de la recuperacion: codigo del correo y contrasena nueva
 class PantallaNuevaContrasena extends StatefulWidget {
   const PantallaNuevaContrasena({super.key, required this.correo});
 

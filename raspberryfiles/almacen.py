@@ -1,4 +1,3 @@
-"""Base SQLite local y cola de registros por enviar."""
 import hashlib
 import json
 import sqlite3
@@ -10,21 +9,17 @@ TIPOS = ("sesion_inicio", "verificacion", "sesion_fin", "punto",
          "alerta", "evidencia", "comando_fallido", "rostro", "posicion")
 
 
-# La Raspberry no tiene reloj con bateria: si arranca sin internet, su hora puede estar
-# atrasada horas o dias. Cuando hay hora del GPS y el reloj del sistema se aleja de ella,
-# se usa la del GPS para todas las fechas.
 DESFASE_MAXIMO_S = 2
 _hora_gps = None
 
 
+# la pi no tiene reloj con pila, sin internet arranca con otra hora
 def usar_hora_gps(fuente):
-    """fuente: funcion que devuelve segundos UTC segun el GPS, o None si aun no hay."""
     global _hora_gps
     _hora_gps = fuente
 
 
 def desfase_reloj():
-    """Segundos que el reloj del sistema esta adelantado (negativo: atrasado) respecto al GPS."""
     gps = _hora_gps() if _hora_gps else None
     return None if gps is None else time.time() - gps
 
@@ -114,7 +109,6 @@ def confirmar_archivo(db, identificador):
 
 
 def registros_pendientes(db, limite=100):
-    # La ficha de una evidencia se envia hasta que su archivo ya subio.
     return db.execute("""
         SELECT c.* FROM cola c
         WHERE c.confirmado IS NULL AND (

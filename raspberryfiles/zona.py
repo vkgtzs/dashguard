@@ -1,20 +1,10 @@
-"""Zona permitida (geocerca circular): alerta cuando el vehiculo sale de ella.
-
-La zona la define el supervisor en la app como un centro y un radio; la Raspberry
-la descarga del backend junto con el limite de velocidad.
-"""
 from gps import distancia_m
 
-LECTURAS_FUERA = 3  # lecturas seguidas fuera antes de avisar, para no reaccionar a un salto del GPS
-MARGEN_REGRESO_M = 200  # debe volver a entrar este margen para rearmar la alerta
+LECTURAS_FUERA = 3
+MARGEN_REGRESO_M = 200  # para que no rebote si va por el borde
 
 
 class VigilanteZona:
-    """actualizar() devuelve la distancia al centro cuando corresponde avisar; si no, None.
-
-    Avisa una sola vez por salida. Al volver a entrar (con margen) se rearma.
-    """
-
     def __init__(self, lecturas=LECTURAS_FUERA, margen_m=MARGEN_REGRESO_M):
         self.lecturas = lecturas
         self.margen_m = margen_m
@@ -23,7 +13,7 @@ class VigilanteZona:
         self._avisado = False
 
     def actualizar(self, zona, latitud, longitud):
-        if zona != self._zona:  # zona nueva, cambiada o quitada: empieza de cero
+        if zona != self._zona:
             self._zona, self._fuera_seguidas, self._avisado = zona, 0, False
         if not zona:
             return None
@@ -31,7 +21,7 @@ class VigilanteZona:
         if distancia <= zona["radio_m"] - self.margen_m:
             self._fuera_seguidas, self._avisado = 0, False
             return None
-        if distancia <= zona["radio_m"]:  # dentro, cerca del borde: no cuenta ni rearma
+        if distancia <= zona["radio_m"]:
             self._fuera_seguidas = 0
             return None
         self._fuera_seguidas += 1

@@ -1,4 +1,4 @@
--- Posicion del vehiculo estacionado (fuera de recorrido), nivel de bateria y alerta de bateria baja.
+-- posicion estacionado, bateria y alerta de bateria baja
 BEGIN;
 ALTER TABLE public.dispositivos
     ADD COLUMN IF NOT EXISTS posicion_latitud double precision CHECK (posicion_latitud BETWEEN -90 AND 90),

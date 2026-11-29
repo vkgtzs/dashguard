@@ -8,7 +8,6 @@ import 'comunes.dart';
 
 const _verde = Color(0xFF00753F);
 
-/// Conductores de la cuenta: agregar, ver si tienen rostro registrado y abrir su detalle
 class PantallaConductores extends StatefulWidget {
   const PantallaConductores({super.key});
 
@@ -25,7 +24,6 @@ class _PantallaConductoresState extends State<PantallaConductores> {
     try {
       await nuevos;
     } catch (_) {
-      // el error se muestra en la lista
     }
   }
 
@@ -107,7 +105,6 @@ class _PantallaConductoresState extends State<PantallaConductores> {
   }
 }
 
-/// Detalle de un conductor: registrar o borrar su rostro, activarlo, renombrarlo o eliminarlo
 class PantallaConductor extends StatefulWidget {
   const PantallaConductor({super.key, required this.conductor});
 
@@ -188,7 +185,6 @@ class _PantallaConductorState extends State<PantallaConductor> {
       if (!mounted) return;
       setState(() => _c = conductores.firstWhere((c) => c.id == _c.id, orElse: () => _c));
     } catch (_) {
-      // se queda con los datos anteriores
     }
     if (mounted) avisar(context, 'Rostro registrado; todos tus vehículos lo reconocerán');
   }
@@ -288,7 +284,6 @@ class _PantallaConductorState extends State<PantallaConductor> {
   }
 }
 
-/// Pide al vehiculo que registre el rostro y espera el resultado
 class PantallaRegistroRostro extends StatefulWidget {
   const PantallaRegistroRostro({super.key, required this.conductor, required this.dispositivo});
 

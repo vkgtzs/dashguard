@@ -6,7 +6,6 @@ import '../modelos.dart';
 import 'comunes.dart';
 import 'mapa_recorrido.dart';
 
-/// Lista de recorridos de un vehiculo. Por omision oculta los que no fueron un viaje real.
 class PantallaRecorridos extends StatefulWidget {
   const PantallaRecorridos({super.key, required this.dispositivo});
 

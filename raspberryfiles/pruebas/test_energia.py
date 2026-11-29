@@ -1,4 +1,3 @@
-# Ejecutar desde raspberryfiles/:  python -m unittest discover -s pruebas -t .
 import unittest
 
 from energia import ApagadoAutomatico

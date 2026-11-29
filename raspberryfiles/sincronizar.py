@@ -1,4 +1,3 @@
-"""Envio de la cola local al backend."""
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -9,7 +8,6 @@ import rostros
 
 
 def configurar(ruta):
-    # dispositivo.json: backend, dispositivo_id, token
     config = json.loads(Path(ruta).read_text(encoding="utf-8-sig"))
     url = urlsplit(config["backend"])
     local = url.hostname in ("localhost", "127.0.0.1")
@@ -77,7 +75,7 @@ def una_vez(db, config, enviar=urlopen):
 
 def consultar_estado(db, config, enviar=urlopen, bateria=None):
     ruta = "/dispositivo/estado"
-    if bateria:  # el backend guarda el nivel para mostrarlo en la app
+    if bateria:
         ruta += f"?bateria={bateria['porcentaje']}&cargando={int(bateria['cargando'])}"
     estado = _peticion(config, ruta, enviar=enviar)
     almacen.guardar_ajuste(db, "limite_velocidad_kmh", estado["limite_velocidad_kmh"])
@@ -91,7 +89,6 @@ def version_rostros(conductores):
 
 
 def sincronizar_rostros(db, config, enviar=urlopen, ruta=rostros.CONDUCTORES):
-    """Descarga los rostros de la cuenta si cambiaron desde la ultima vez."""
     version = version_rostros(almacen.leer_ajuste(db, "conductores", []))
     if version == almacen.leer_ajuste(db, "rostros_version"):
         return False

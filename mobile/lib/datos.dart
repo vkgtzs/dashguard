@@ -1,5 +1,3 @@
-// Fuente de datos de la app: consulta el backend de DashGuard
-
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -15,10 +13,6 @@ Future<List<Dispositivo>> obtenerDispositivos() async {
   ];
 }
 
-/// Recorridos de un vehiculo, del mas reciente al mas antiguo.
-/// Sin incluirNoValidos solo trae los que fueron un viaje real.
-/// Da de alta un vehiculo en la cuenta. Devuelve el vehiculo y el contenido de
-/// dispositivo.json para la Raspberry; la clave solo se entrega esta vez.
 Future<(Dispositivo, String)> crearDispositivo(String id, String nombre) async {
   final json = await _llamar('POST', '/api/dispositivos', cuerpo: {'id': id, 'nombre': nombre});
   return (
@@ -41,24 +35,20 @@ Future<List<Punto>> obtenerPuntos(String sesionId) async {
   ];
 }
 
-/// Alertas de un vehiculo, o de todos si no se indica, de la mas reciente a la mas antigua
 Future<Pagina<Alerta>> obtenerAlertas({String? dispositivoId, DateTime? antes}) =>
     _pagina('/api/alertas', 'alertas', Alerta.fromJson, dispositivoId: dispositivoId, antes: antes);
 
-/// Cantidad de alertas sin leer de todos los vehiculos
 Future<int> alertasPendientes() async {
   final json = await _llamar('GET', '/api/alertas/pendientes');
   return (json['pendientes'] as num).toInt();
 }
 
-/// Nombre de cada vehiculo por su id, para mostrarlo en las listas generales
 Future<Map<String, String>> nombresVehiculos() async =>
     {for (final d in await obtenerDispositivos()) d.id: d.nombre};
 
 Future<void> marcarAlertaLeida(String alertaId) =>
     _llamar('PATCH', '/api/alertas/$alertaId', cuerpo: {'leida': true});
 
-/// Datos actualizados de un vehiculo (ubicacion, kilometraje, estado)
 Future<Dispositivo> obtenerDispositivo(String dispositivoId) async {
   final dispositivos = await obtenerDispositivos();
   return dispositivos.firstWhere((d) => d.id == dispositivoId,
@@ -68,8 +58,6 @@ Future<Dispositivo> obtenerDispositivo(String dispositivoId) async {
 Future<void> cambiarLimite(String dispositivoId, int limiteKmh) =>
     _llamar('PATCH', '/api/dispositivos/$dispositivoId', cuerpo: {'limite_velocidad_kmh': limiteKmh});
 
-/// Pide al vehiculo una foto o un video corto
-/// Define la zona permitida del vehiculo; null la quita
 Future<void> cambiarZona(String dispositivoId, Zona? zona) =>
     _llamar('PATCH', '/api/dispositivos/$dispositivoId', cuerpo: {'zona': zona?.toJson()});
 
@@ -79,7 +67,6 @@ Future<Comando> solicitarCaptura(String dispositivoId, String tipo) async {
   return Comando.fromJson(json['comando'] as Map<String, dynamic>);
 }
 
-/// Estado de una solicitud y, si ya se completo, su evidencia
 Future<(Comando, Evidencia?)> consultarComando(String comandoId) async {
   final json = await _llamar('GET', '/api/comandos/$comandoId');
   final evidencia = json['evidencia'] as Map<String, dynamic>?;
@@ -89,12 +76,10 @@ Future<(Comando, Evidencia?)> consultarComando(String comandoId) async {
   );
 }
 
-/// Evidencias de un vehiculo, o de todos si no se indica, de la mas reciente a la mas antigua
 Future<Pagina<Evidencia>> obtenerEvidencias({String? dispositivoId, DateTime? antes}) =>
     _pagina('/api/evidencias', 'evidencias', Evidencia.fromJson,
         dispositivoId: dispositivoId, antes: antes);
 
-/// Enlace temporal al archivo, vence en 5 minutos
 Future<String> urlEvidencia(String evidenciaId) async {
   final json = await _llamar('GET', '/api/evidencias/$evidenciaId/url');
   return json['url'] as String;
@@ -125,7 +110,6 @@ Future<Conductor> actualizarConductor(String conductorId,
 Future<void> eliminarConductor(String conductorId) =>
     _llamar('DELETE', '/api/conductores/$conductorId');
 
-/// Pide a un vehiculo que tome las muestras del rostro del conductor sentado frente a la camara
 Future<Comando> solicitarRegistroRostro(String dispositivoId, String conductorId) async {
   final json = await _llamar('POST', '/api/comandos', cuerpo: {
     'dispositivo_id': dispositivoId,
@@ -135,7 +119,6 @@ Future<Comando> solicitarRegistroRostro(String dispositivoId, String conductorId
   return Comando.fromJson(json['comando'] as Map<String, dynamic>);
 }
 
-/// Pide una pagina al backend; antes indica desde donde continuar
 Future<Pagina<T>> _pagina<T>(String ruta, String campo, T Function(Map<String, dynamic>) leer,
     {String? dispositivoId, DateTime? antes, Map<String, String> extra = const {}}) async {
   final consulta = {
@@ -152,7 +135,6 @@ Future<Pagina<T>> _pagina<T>(String ruta, String campo, T Function(Map<String, d
   );
 }
 
-/// Llamada al backend con el token del supervisor, reintenta una vez si vencio
 Future<Map<String, dynamic>> _llamar(String metodo, String ruta,
     {Map<String, dynamic>? cuerpo}) async {
   var r = await _pedir(metodo, ruta, cuerpo, await tokenVigente());

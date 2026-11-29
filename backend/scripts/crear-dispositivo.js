@@ -1,8 +1,4 @@
-// Da de alta una Raspberry y la asigna a un supervisor ya registrado en Supabase Auth.
-//
-//   node scripts/crear-dispositivo.js <id> <correo-del-supervisor> "<nombre>" <url-del-backend>
-//   node scripts/crear-dispositivo.js dashguard-pi-001 ana@ejemplo.com "Auto familiar" https://mi-backend.onrender.com
-//
+// uso: node scripts/crear-dispositivo.js <id> <correo> "<nombre>" <https://backend>
 require('dotenv').config({ path: require('node:path').join(__dirname, '../.env'), quiet: true });
 const crypto = require('node:crypto');
 const fs = require('node:fs');

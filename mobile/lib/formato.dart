@@ -1,18 +1,14 @@
-// Funciones para mostrar fechas, distancias y resultados de verificacion
-
 import 'package:material_ui/material_ui.dart';
 
 import 'modelos.dart';
 
 String _dos(int n) => n.toString().padLeft(2, '0');
 
-/// 14/11/2026 08:05
 String fechaHora(DateTime fecha) {
   final f = fecha.toLocal();
   return '${_dos(f.day)}/${_dos(f.month)}/${f.year} ${_dos(f.hour)}:${_dos(f.minute)}';
 }
 
-/// 08:05:30
 String hora(DateTime fecha) {
   final f = fecha.toLocal();
   return '${_dos(f.hour)}:${_dos(f.minute)}:${_dos(f.second)}';
@@ -34,8 +30,6 @@ String haceCuanto(DateTime? fecha) {
   return 'hace ${d.inDays} d';
 }
 
-/// La Pi consulta el servidor cada 10 s mientras esta encendida y con internet,
-/// asi que si no se ha comunicado en un minuto esta apagada o sin conexion
 String estadoConexion(DateTime? vistoEn) {
   if (vistoEn == null) return 'Nunca se ha conectado';
   if (DateTime.now().difference(vistoEn).inSeconds < 60) return 'En línea';
@@ -104,7 +98,6 @@ String tamano(int? bytes) {
 String coordenadas(double latitud, double longitud) =>
     '${latitud.toStringAsFixed(5)}, ${longitud.toStringAsFixed(5)}';
 
-/// Batería 57 % · cargando
 String textoBateria(Bateria? b) {
   if (b == null) return 'Batería sin datos';
   return 'Batería ${b.porcentaje} %${b.cargando ? ' · cargando' : ''}';
@@ -117,6 +110,5 @@ IconData iconoBateria(Bateria? b) {
   return b.porcentaje >= 60 ? Icons.battery_full : Icons.battery_4_bar;
 }
 
-/// Rojo solo cuando esta baja y sin cargador; si no, gris
 Color colorBateria(Bateria? b) =>
     b != null && !b.cargando && b.porcentaje <= 20 ? const Color(0xFFB3261E) : const Color(0xFF757575);

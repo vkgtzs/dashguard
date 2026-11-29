@@ -8,7 +8,6 @@ import 'agregar_vehiculo.dart';
 import 'comunes.dart';
 import 'vehiculo.dart';
 
-/// Lista de vehiculos con su estado y kilometraje
 class PantallaVehiculos extends StatefulWidget {
   const PantallaVehiculos({super.key});
 
@@ -25,7 +24,6 @@ class _PantallaVehiculosState extends State<PantallaVehiculos> {
     try {
       await nuevos;
     } catch (_) {
-      // el error se muestra en la lista
     }
   }
 
@@ -69,7 +67,7 @@ class _PantallaVehiculosState extends State<PantallaVehiculos> {
                   ],
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), // espacio para el boton
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
                   itemCount: dispositivos.length,
                   itemBuilder: (context, i) {
                     final d = dispositivos[i];

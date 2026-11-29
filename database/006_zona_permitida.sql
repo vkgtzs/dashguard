@@ -1,4 +1,4 @@
--- Zona permitida (geocerca circular) por vehiculo y alerta al salir de ella.
+-- zona permitida y alerta al salir
 BEGIN;
 ALTER TABLE public.dispositivos
     ADD COLUMN IF NOT EXISTS zona_latitud double precision CHECK (zona_latitud BETWEEN -90 AND 90),

@@ -5,11 +5,9 @@ import '../formato.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 
-/// Alertas de todos los vehiculos, al tocar una se marca como leida
 class PantallaAlertas extends StatefulWidget {
   const PantallaAlertas({super.key, this.alLeer});
 
-  /// Se llama al marcar una alerta como leida, para actualizar el contador
   final VoidCallback? alLeer;
 
   @override
@@ -19,7 +17,6 @@ class PantallaAlertas extends StatefulWidget {
 class _PantallaAlertasState extends State<PantallaAlertas> {
   Map<String, String> _nombres = {};
 
-  /// Alertas marcadas como leidas en esta pantalla
   final _leidas = <String>{};
 
   Future<Pagina<Alerta>> _cargar(DateTime? antes) async {

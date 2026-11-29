@@ -8,7 +8,7 @@ function crearApp(supabase, { origenes = [] } = {}) {
 
   app.use(cors({
     origin(origen, callback) {
-      if (!origen) return callback(null, true); // sin navegador (Raspberry)
+      if (!origen) return callback(null, true);
       try {
         const local = ['localhost', '127.0.0.1'].includes(new URL(origen).hostname);
         return callback(null, local || origenes.includes(origen));

@@ -22,7 +22,6 @@ DB = BASE / "datos" / "dashguard-v2.sqlite3"
 EVIDENCIAS = BASE / "evidencias"
 NO_APAGAR = BASE / "config" / "no_apagar"
 
-# True cuando el MPU-6050 esta en el ESP32-C3; False si sigue conectado a la Pi
 USAR_ESP32 = True
 MINUTOS_SIN_MOVIMIENTO_PARA_APAGAR = 20
 
@@ -30,25 +29,19 @@ SEGUNDOS_CICLO = 0.5
 SEGUNDOS_PUNTO = 5
 SEGUNDOS_RED = 10
 LIMITE_PREDETERMINADO_KMH = 80
-VELOCIDAD_MINIMA_DISTANCIA_KMH = 3   # evita sumar la deriva del GPS estando detenido
-# Calidad minima del GPS para guardar un punto y sumar distancia; bajo techo la posicion
-# puede saltar decenas o cientos de metros
+VELOCIDAD_MINIMA_DISTANCIA_KMH = 3
 SATELITES_MINIMOS = 5
 HDOP_MAXIMO_DISTANCIA = 3
-VELOCIDAD_MAXIMA_CREIBLE_KMH = 160   # un salto mayor entre dos puntos es error del GPS
-SALTOS_PARA_REINICIAR = 3            # tras varios saltos seguidos, la posicion anterior era la mala
-# Un recorrido es valido si hubo un viaje real; los demas (dispositivo movido en casa,
-# GPS a la deriva) se guardan pero se marcan como no validos
+VELOCIDAD_MAXIMA_CREIBLE_KMH = 160  # mas que esto entre dos puntos es salto del gps
+SALTOS_PARA_REINICIAR = 3
 DISTANCIA_MINIMA_VALIDA_M = 300
 VELOCIDAD_EN_MARCHA_KMH = 10
 SEGUNDOS_EN_MARCHA_MINIMOS = 60
-# La velocidad del GPS solo cuenta como movimiento con buena senal: bajo techo puede
-# marcar 5-10 km/h estando quieto
 VELOCIDAD_MOVIMIENTO_KMH = 8
-SEGUNDOS_POSICION_ESTACIONADO = 300  # posicion fuera de recorrido, para ver donde quedo el vehiculo
+SEGUNDOS_POSICION_ESTACIONADO = 300
 SEGUNDOS_BATERIA = 30
-BATERIA_ALERTA = 20                  # %, sin cargador: alerta en la app
-BATERIA_APAGADO = 10                 # %, sin cargador: cierra todo y se apaga
+BATERIA_ALERTA = 20
+BATERIA_APAGADO = 10
 MAX_BYTES_EVIDENCIA = 10 * 1024 * 1024
 DIAS_EVIDENCIA_LOCAL = 3
 
@@ -62,8 +55,6 @@ def log(*partes):
 
 
 class Recorrido:
-    """Sesion activa. Se guarda en la base para cerrarla si el programa se detiene sin avisar."""
-
     def __init__(self, db):
         self.db = db
         self.id = None
@@ -82,7 +73,7 @@ class Recorrido:
     def _reiniciar(self):
         self.distancia_m = 0.0
         self.segundos_en_marcha = 0.0
-        self._ultima_posicion = None   # (latitud, longitud, instante)
+        self._ultima_posicion = None
         self._ultimo_punto = None
         self._instante_anterior = None
         self._saltos = 0
@@ -111,7 +102,6 @@ class Recorrido:
         buena = (lectura["satelites"] >= SATELITES_MINIMOS
                  and lectura["hdop"] <= HDOP_MAXIMO_DISTANCIA)
 
-        # tiempo en marcha: se mide en cada ciclo, no solo cuando se guarda un punto
         if (buena and self._instante_anterior is not None and velocidad is not None
                 and velocidad >= VELOCIDAD_EN_MARCHA_KMH):
             self.segundos_en_marcha += min(ahora - self._instante_anterior, 2.0)
@@ -128,14 +118,12 @@ class Recorrido:
             latitud, longitud, instante = self._ultima_posicion
             paso = gps.distancia_m(latitud, longitud, *posicion)
             implicita_kmh = paso / max(ahora - instante, 0.001) * 3.6
-            # salto: mas rapido de lo creible, o mucho mas rapido de lo que el GPS dice que vamos
             salto = (implicita_kmh > VELOCIDAD_MAXIMA_CREIBLE_KMH
                      or (velocidad is not None and implicita_kmh > 2 * velocidad + 30))
             if salto:
                 self._saltos += 1
                 if self._saltos < SALTOS_PARA_REINICIAR:
-                    return  # posicion imposible: se descarta
-                # varias seguidas lejos de la anterior: la equivocada era la anterior
+                    return
                 self._ultima_posicion = None
             elif velocidad is not None and velocidad >= VELOCIDAD_MINIMA_DISTANCIA_KMH:
                 self.distancia_m += paso
@@ -167,8 +155,8 @@ def senal_buena(lectura):
             and lectura["hdop"] <= HDOP_MAXIMO_DISTANCIA)
 
 
+# con mala senal mejor no usar la velocidad
 def velocidad_confiable(lectura):
-    """Velocidad del GPS solo si la senal es buena; None si no se debe usar."""
     return lectura["velocidad_kmh"] if senal_buena(lectura) else None
 
 
@@ -264,15 +252,13 @@ def limpiar_evidencias(db):
         Path(fila["ruta"]).unlink(missing_ok=True)
 
 
-bateria_actual = None  # ultima lectura del UPS; la escribe el ciclo principal y la envia hilo_red
+bateria_actual = None
 
 
 def hilo_red(config):
     db = almacen.abrir(DB)
     try:
         while not parar.is_set():
-            # Primero se envia lo pendiente (incluidos rostros nuevos) y despues se
-            # descarga el estado, para no reemplazar un rostro antes de subirlo.
             try:
                 enviados = sincronizar.una_vez(db, config)
                 if enviados:
@@ -416,7 +402,6 @@ def main():
                     log(f"Alerta: exceso de velocidad {exceso.maxima_kmh:.0f} km/h (limite {limite})")
                     sincronizar_ya.set()
 
-            # zona permitida: alerta al salir, con buena senal GPS
             if senal_buena(lectura):
                 zona = almacen.leer_ajuste(db, "zona")
                 distancia = vigilante_zona.actualizar(zona, lectura["latitud"], lectura["longitud"])
@@ -428,7 +413,6 @@ def main():
                     log(f"Alerta: fuera de la zona permitida ({distancia / 1000:.1f} km del centro)")
                     sincronizar_ya.set()
 
-            # posicion con el vehiculo estacionado: al tener senal y luego cada 5 min
             if (not recorrido.id and senal_buena(lectura) and
                     (ultima_posicion is None or ahora - ultima_posicion >= SEGUNDOS_POSICION_ESTACIONADO)):
                 almacen.encolar(db, "posicion", dict(
@@ -458,7 +442,6 @@ def main():
                         log(f"Alerta: bateria baja {medida['porcentaje']} %")
                         sincronizar_ya.set()
                     elif accion == "apagar":
-                        # no se respeta no_apagar: sin bateria la Pi se apagaria de golpe
                         log(f"Bateria al {medida['porcentaje']} % sin cargador: apagado seguro")
                         apagar = True
                         break
@@ -483,7 +466,6 @@ def main():
         for hilo in hilos[1:]:
             hilo.join(timeout=20)
         try:
-            # ultimo intento de enviar lo pendiente, incluido el cierre del recorrido
             if sincronizar.una_vez(db, config):
                 log("Pendientes enviados antes de detener")
         except Exception as error:

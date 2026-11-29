@@ -1,7 +1,3 @@
-// Cuenta del supervisor con Supabase Auth: iniciar sesion, crear cuenta, verificar el
-// correo con un codigo, recuperar la contrasena y mantener la sesion iniciada.
-// El token para renovar la sesion se guarda cifrado en el telefono.
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,19 +6,15 @@ import 'package:http/http.dart' as http;
 
 import 'config.dart';
 
-/// Render gratuito puede tardar casi un minuto en despertar
 const tiempoMaximo = Duration(seconds: 90);
 
-/// Error con un mensaje listo para mostrar en pantalla
 class ErrorApp implements Exception {
   const ErrorApp(this.mensaje, {this.rechazado = false, this.codigo});
 
   final String mensaje;
 
-  /// true cuando el servidor respondio que no (no fue falla de red)
   final bool rechazado;
 
-  /// Codigo de error de Supabase, por ejemplo 'email_not_confirmed'
   final String? codigo;
 
   @override
@@ -46,8 +38,6 @@ Uri _ruta(String ruta) => Uri.parse('$supabaseUrl/auth/v1/$ruta');
 Future<void> iniciarSesion(String correo, String contrasena) =>
     _pedirToken('password', {'email': correo.trim(), 'password': contrasena});
 
-/// Al abrir la app: recupera la sesion guardada. Devuelve false si no hay o ya no sirve.
-/// Si no hay conexion lanza ErrorApp y conserva la sesion guardada para reintentar.
 Future<bool> restaurarSesion() async {
   final String? guardado;
   try {
@@ -71,7 +61,6 @@ Future<void> cerrarSesion() async {
   await _olvidarSesion();
   if (token == null) return;
   try {
-    // invalida la sesion en el servidor; si no hay conexion basta con olvidarla aqui
     await http
         .post(_ruta('logout'), headers: {..._cabeceras, 'Authorization': 'Bearer $token'})
         .timeout(const Duration(seconds: 10));
@@ -87,8 +76,6 @@ Future<void> _olvidarSesion() async {
   } catch (_) {}
 }
 
-/// Crea la cuenta. Devuelve true si ya quedo con la sesion iniciada; false si hay que
-/// confirmar el correo con el codigo que envia Supabase.
 Future<bool> crearCuenta(String nombre, String correo, String contrasena) async {
   final json = await _llamarCuenta('POST', 'signup', {
     'email': correo.trim(),
@@ -99,8 +86,6 @@ Future<bool> crearCuenta(String nombre, String correo, String contrasena) async 
     await _guardarSesion(json);
     return true;
   }
-  // Supabase responde igual si el correo ya tiene cuenta, para no revelarlo; la unica
-  // diferencia es que esa respuesta no trae identidades
   final identidades = json['identities'] as List?;
   if (identidades != null && identidades.isEmpty) {
     throw const ErrorApp('Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.',
@@ -109,8 +94,6 @@ Future<bool> crearCuenta(String nombre, String correo, String contrasena) async 
   return false;
 }
 
-/// Confirma el correo (tipo 'signup') o una recuperacion de contrasena (tipo 'recovery')
-/// con el codigo que llego por correo. Deja la sesion iniciada.
 Future<void> verificarCodigo(String correo, String codigo, String tipo) async {
   final json = await _llamarCuenta('POST', 'verify', {
     'type': tipo,
@@ -126,13 +109,11 @@ Future<void> reenviarCodigoRegistro(String correo) =>
 Future<void> solicitarRecuperacion(String correo) =>
     _llamarCuenta('POST', 'recover', {'email': correo.trim()});
 
-/// Cambia la contrasena de la sesion actual (despues de verificar el codigo de recuperacion)
 Future<void> cambiarContrasena(String nueva) async {
   final token = await tokenVigente();
   await _llamarCuenta('PUT', 'user', {'password': nueva}, token: token);
 }
 
-/// Token para llamar al backend, se renueva si esta por vencer o si se fuerza
 Future<String> tokenVigente({bool forzar = false}) async {
   if (_accessToken == null) throw _sesionVencida;
   final porVencer = _expira == null ||
@@ -185,7 +166,6 @@ Future<void> _guardarSesion(Map<String, dynamic> json) async {
   try {
     await _almacen.write(key: _claveRenovacion, value: _refreshToken);
   } catch (_) {
-    // si el telefono no deja guardarla, la sesion sigue funcionando hasta cerrar la app
   }
 }
 
@@ -209,7 +189,6 @@ ErrorApp _errorCuenta(int estado, Map<String, dynamic> json) {
   return ErrorApp(mensaje, rechazado: estado < 500, codigo: codigo);
 }
 
-/// Espera la respuesta y convierte fallas de red en mensajes legibles
 Future<http.Response> enviar(Future<http.Response> peticion, String quien) async {
   try {
     return await peticion.timeout(tiempoMaximo);

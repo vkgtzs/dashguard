@@ -6,7 +6,6 @@ import '../formato.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 
-/// Fotos y videos de un vehiculo, o de todos si no se indica
 class PantallaEvidencias extends StatefulWidget {
   const PantallaEvidencias({super.key, this.dispositivo});
 
@@ -32,7 +31,6 @@ class _PantallaEvidenciasState extends State<PantallaEvidencias> {
       cargar: _cargar,
       fecha: (e) => e.fecha,
       vacio: 'Todavía no hay fotos ni videos',
-      // espacio para que el boton Capturar no tape el ultimo elemento
       espacioFinal: 88,
       elemento: (context, e) {
         final vehiculo = _nombres[e.dispositivoId] ?? e.dispositivoId;
@@ -57,7 +55,6 @@ class _PantallaEvidenciasState extends State<PantallaEvidencias> {
   }
 }
 
-/// Muestra una foto o permite abrir un video, con su fecha y ubicacion
 class PantallaEvidencia extends StatefulWidget {
   const PantallaEvidencia({super.key, required this.evidencia, this.nombreVehiculo});
 
@@ -131,7 +128,6 @@ class _PantallaEvidenciaState extends State<PantallaEvidencia> {
                             size: 64, color: Theme.of(context).colorScheme.outline),
                         const SizedBox(height: 16),
                         FilledButton.icon(
-                          // se pide un enlace nuevo cada vez porque vencen a los 5 minutos
                           onPressed: () => _abrir(() => urlEvidencia(e.id)),
                           icon: const Icon(Icons.play_arrow),
                           label: const Text('Reproducir video'),

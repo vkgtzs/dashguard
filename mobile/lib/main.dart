@@ -23,7 +23,6 @@ class DashGuardApp extends StatelessWidget {
       title: 'DashGuard',
       debugShowCheckedModeBanner: false,
       theme: temaDashGuard(),
-      // Letras un poco mas grandes en toda la app, respetando la configuracion del telefono
       builder: (context, child) {
         final datos = MediaQuery.of(context);
         return MediaQuery(
@@ -37,7 +36,6 @@ class DashGuardApp extends StatelessWidget {
   }
 }
 
-/// Al abrir la app: si hay una sesion guardada entra directo, si no muestra el inicio de sesion
 class PantallaArranque extends StatefulWidget {
   const PantallaArranque({super.key});
 
@@ -103,7 +101,6 @@ class _PantallaArranqueState extends State<PantallaArranque> {
   }
 }
 
-/// Pantalla principal, barra inferior con las secciones
 class Inicio extends StatefulWidget {
   const Inicio({super.key});
 
@@ -114,10 +111,8 @@ class Inicio extends StatefulWidget {
 class _InicioState extends State<Inicio> {
   int _indice = 0;
 
-  /// Cambia al entrar a otra seccion para que se vuelva a consultar
   int _recarga = 0;
 
-  /// Alertas sin leer, se muestran en la barra inferior
   int _pendientes = 0;
   Timer? _reloj;
 
@@ -142,7 +137,6 @@ class _InicioState extends State<Inicio> {
       final pendientes = await alertasPendientes();
       if (mounted) setState(() => _pendientes = pendientes);
     } catch (_) {
-      // sin conexion se conserva el ultimo valor
     }
   }
 

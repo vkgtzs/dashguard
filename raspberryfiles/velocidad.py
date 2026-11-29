@@ -1,8 +1,4 @@
-"""Deteccion de exceso de velocidad."""
-
-
 class DetectorExceso:
-
     def __init__(self, lecturas_necesarias=3):
         self.lecturas_necesarias = lecturas_necesarias
         self._seguidas = 0
@@ -10,7 +6,7 @@ class DetectorExceso:
         self.maxima_kmh = None
 
     def actualizar(self, velocidad_kmh, limite_kmh):
-        if velocidad_kmh is None:  # lectura sin velocidad: no cuenta ni reinicia
+        if velocidad_kmh is None:
             return False
         if velocidad_kmh <= limite_kmh:
             self._seguidas = 0

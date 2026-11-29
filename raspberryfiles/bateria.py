@@ -4,14 +4,14 @@ import time
 DIRECCION = 0x43
 REG_SHUNT = 0x01
 REG_BUS = 0x02
-RESISTENCIA_SHUNT_OHM = 0.01  # medido: con 0.1 la corriente salia 10 veces menor; afecta solo la corriente
-VOLTAJE_VACIA = 3.0          # Li-po de 3.7 V: ~3.0 V descargada, 4.2 V llena
+RESISTENCIA_SHUNT_OHM = 0.01  # con 0.1 la corriente salia 10 veces menos
+VOLTAJE_VACIA = 3.0
 VOLTAJE_LLENA = 4.2
 
 
 def leer_registro(bus, registro):
     valor = bus.read_word_data(DIRECCION, registro)
-    return ((valor & 0xFF) << 8) | (valor >> 8)  # el INA219 envia el byte alto primero
+    return ((valor & 0xFF) << 8) | (valor >> 8)  # el ina219 manda primero el byte alto
 
 
 def leer(bus):
@@ -19,7 +19,7 @@ def leer(bus):
     shunt = leer_registro(bus, REG_SHUNT)
     if shunt >= 0x8000:
         shunt -= 0x10000
-    corriente_ma = shunt * 0.01 / RESISTENCIA_SHUNT_OHM  # 10 uV por unidad
+    corriente_ma = shunt * 0.01 / RESISTENCIA_SHUNT_OHM
     porcentaje = (voltaje - VOLTAJE_VACIA) / (VOLTAJE_LLENA - VOLTAJE_VACIA) * 100
     return voltaje, corriente_ma, max(0.0, min(100.0, porcentaje))
 
@@ -30,7 +30,7 @@ def main():
     argumentos = argparse.ArgumentParser()
     argumentos.add_argument("--cada", type=float, help="segundos entre lecturas")
     opciones = argumentos.parse_args()
-    bus = SMBus(1)  # el smbus de Raspberry Pi OS no se puede usar con "with"
+    bus = SMBus(1)
     try:
         while True:
             voltaje, corriente_ma, porcentaje = leer(bus)

@@ -14,7 +14,6 @@ const _colorExceso = Color(0xFFE5484D);
 const _colorInicio = Color(0xFF00753F);
 const _colorFin = Color(0xFFC96816);
 
-/// Divide los puntos en tramos continuos para dibujar una línea por tramo.
 List<List<LatLng>> prepararTramos(List<Punto> puntos) {
   final tramos = <List<LatLng>>[];
   var tramo = <LatLng>[];
@@ -34,7 +33,6 @@ List<List<LatLng>> prepararTramos(List<Punto> puntos) {
   return tramos;
 }
 
-/// Mapa con la ruta de una sesion: líinea del recorrido, inicio, fin y los puntos donde se supero el limite de velocidad
 class PantallaMapaRecorrido extends StatefulWidget {
   const PantallaMapaRecorrido({
     super.key,
@@ -54,7 +52,6 @@ class PantallaMapaRecorrido extends StatefulWidget {
 class _PantallaMapaRecorridoState extends State<PantallaMapaRecorrido> {
   late Future<List<Punto>> _puntos = obtenerPuntos(widget.sesion.id);
 
-  /// Texto del punto que se toco en el mapa
   String? _seleccion;
 
   @override
@@ -121,7 +118,6 @@ class _PantallaMapaRecorridoState extends State<PantallaMapaRecorrido> {
             _marcador(puntos.last, 'Fin', _colorFin, 20),
           ],
         ),
-        // Atribución obligatoria de OpenStreetMap
         Align(
           alignment: Alignment.bottomRight,
           child: Container(
@@ -137,7 +133,6 @@ class _PantallaMapaRecorridoState extends State<PantallaMapaRecorrido> {
     );
   }
 
-  /// Circulo que al tocarse muestra titulo, hora y velocidad del punto
   Marker _marcador(Punto p, String titulo, Color color, double diametro) {
     return Marker(
       point: LatLng(p.latitud, p.longitud),
@@ -201,7 +196,6 @@ class _PantallaMapaRecorridoState extends State<PantallaMapaRecorrido> {
   }
 }
 
-/// Dibuja la linea del recorrido sobre el mapa
 class _CapaRuta extends StatelessWidget {
   const _CapaRuta({required this.tramos});
 
@@ -209,7 +203,7 @@ class _CapaRuta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // MapCamera.of hace que la capa se redibuje al mover o hacer zoom.
+    // con esto se redibuja al mover el mapa
     final camara = MapCamera.of(context);
     return IgnorePointer(
       child: SizedBox.expand(

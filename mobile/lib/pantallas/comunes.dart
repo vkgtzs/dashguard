@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../modelos.dart';
 
-/// Mensaje de error con boton para volver a intentar
 class MensajeError extends StatelessWidget {
   const MensajeError({super.key, required this.error, required this.alReintentar});
 
@@ -33,7 +32,6 @@ class MensajeError extends StatelessWidget {
   }
 }
 
-/// Lista que pide sus elementos por paginas: "Cargar más" al final y deslizar hacia abajo para recargar
 class ListaPaginada<T> extends StatefulWidget {
   const ListaPaginada({
     super.key,
@@ -44,13 +42,11 @@ class ListaPaginada<T> extends StatefulWidget {
     this.espacioFinal = 12,
   });
 
-  /// Pide una pagina; antes es la fecha del ultimo elemento ya mostrado o null para la primera
   final Future<Pagina<T>> Function(DateTime? antes) cargar;
   final DateTime Function(T elemento) fecha;
   final Widget Function(BuildContext context, T elemento) elemento;
   final String vacio;
 
-  /// Espacio debajo del ultimo elemento, por ejemplo para que no lo tape un boton flotante
   final double espacioFinal;
 
   @override
@@ -147,7 +143,6 @@ class _ListaPaginadaState<T> extends State<ListaPaginada<T>> {
   }
 }
 
-/// Dialogo para escribir un texto o un numero; devuelve null si se cancela
 Future<String?> pedirTexto(
   BuildContext context, {
   required String titulo,
@@ -225,7 +220,6 @@ class _DialogoTextoState extends State<_DialogoTexto> {
   }
 }
 
-/// Pregunta antes de una accion que no se puede deshacer
 Future<bool> confirmar(BuildContext context,
         {required String titulo, required String mensaje, required String accion}) async =>
     await showDialog<bool>(

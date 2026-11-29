@@ -1,4 +1,3 @@
-"""Lectura del GPS NEO-6M (sentencias NMEA GGA y RMC)."""
 import calendar
 import math
 import threading
@@ -17,7 +16,6 @@ def _numero(texto):
 
 
 def coordenada(texto, hemisferio, es_latitud):
-    # ddmm.mmmm -> grados decimales
     valor = _numero(texto)
     grados = int(valor / 100)
     minutos = valor - grados * 100
@@ -49,7 +47,6 @@ def campos_nmea(linea):
 
 
 def distancia_m(lat1, lon1, lat2, lon2):
-    # Haversine
     f1, f2 = math.radians(lat1), math.radians(lat2)
     a = (math.sin((f2 - f1) / 2) ** 2
          + math.cos(f1) * math.cos(f2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
@@ -57,7 +54,6 @@ def distancia_m(lat1, lon1, lat2, lon2):
 
 
 def hora_rmc(hora, fecha):
-    """Segundos UTC desde 1970 a partir de hhmmss.ss y ddmmaa de la sentencia RMC."""
     if len(hora) < 6 or len(fecha) != 6:
         raise ValueError("Hora o fecha incompleta")
     dia, mes, anio = int(fecha[0:2]), int(fecha[2:4]), 2000 + int(fecha[4:6])
@@ -69,13 +65,12 @@ def hora_rmc(hora, fecha):
 
 
 class EstadoGPS:
-
     def __init__(self, reloj=time.monotonic):
         self._reloj = reloj
         self._candado = threading.Lock()
-        self._posicion = None   # (instante, latitud, longitud, satelites, hdop)
-        self._velocidad = None  # (instante, km/h)
-        self._hora = None       # (instante, segundos UTC segun el GPS)
+        self._posicion = None
+        self._velocidad = None
+        self._hora = None
 
     def procesar(self, linea):
         try:
@@ -114,11 +109,6 @@ class EstadoGPS:
             pass
 
     def hora_utc(self):
-        """Hora UTC actual segun el GPS (segundos desde 1970), o None si nunca ha recibido una valida.
-
-        Se calcula con el reloj monotonico desde la ultima sentencia RMC, asi que no
-        depende del reloj del sistema aunque este cambie.
-        """
         with self._candado:
             hora = self._hora
         if hora is None:

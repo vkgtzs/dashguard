@@ -2,7 +2,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-candado = threading.Lock()  # una sola captura a la vez
+candado = threading.Lock()
 
 RESOLUCION_FOTO = (1296, 972)
 RESOLUCION_ANALISIS = (640, 480)
@@ -11,14 +11,13 @@ CUADROS_VIDEO = 15
 BITRATE_VIDEO = 2_000_000
 SEGUNDOS_VIDEO = 10
 ESPERA_EXPOSICION_S = 1.5
-GIRAR_180 = True
+GIRAR_180 = True  # la camara va de cabeza en la carcasa
 
-PIN_LED = 26  # GPIO26, pin fisico 37
+PIN_LED = 26
 _led = None
 
 
 def _indicador():
-    """LED de captura; si no se puede usar, la captura sigue sin el."""
     global _led
     if _led is None:
         try:
@@ -86,10 +85,6 @@ def grabar_video(ruta, segundos=SEGUNDOS_VIDEO):
 
 @contextmanager
 def cuadros(tamano=RESOLUCION_ANALISIS):
-    """Abre la camara para analizar imagenes; entrega una funcion que devuelve el cuadro actual.
-
-    El formato RGB888 de Picamera2 queda en orden BGR, el que usa OpenCV.
-    """
     from picamera2 import Picamera2
 
     with candado, _camara_en_uso():

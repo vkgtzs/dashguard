@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../sesion.dart';
 import 'cuenta.dart';
 
-/// Pantalla de acceso del supervisor
 class PantallaInicioSesion extends StatefulWidget {
   const PantallaInicioSesion({super.key});
 
@@ -47,13 +46,11 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
     }
   }
 
-  /// La cuenta existe pero falta confirmar el correo: se manda un codigo nuevo
   Future<void> _confirmarCorreo() async {
     final correo = _correo.text.trim();
     try {
       await reenviarCodigoRegistro(correo);
     } on ErrorApp {
-      // aun sin codigo nuevo puede usar el que ya le llego
     }
     if (!mounted) return;
     setState(() => _error = null);
@@ -66,7 +63,6 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return Scaffold(
-      // blanco para que combine con el fondo del logo
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(

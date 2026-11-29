@@ -1,7 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:latlong2/latlong.dart' show Distance, LatLng;
 import 'package:material_ui/material_ui.dart';
 
 import '../datos.dart';
@@ -10,12 +8,68 @@ import '../modelos.dart';
 import '../tema.dart';
 import 'comunes.dart';
 
-/// Centro de Tijuana, si el vehiculo no tiene zona ni ubicacion
 const _centroInicial = LatLng(32.5149, -117.0382);
 const _radioMinimoKm = 0.5;
 const _radioMaximoKm = 100.0;
 
-/// Elige en el mapa la zona permitida del vehiculo. Devuelve el vehiculo actualizado al guardar.
+List<LatLng> puntosCirculo(LatLng centro, double radioM, {int lados = 72}) {
+  const distancia = Distance();
+  return [for (var i = 0; i < lados; i++) distancia.offset(centro, radioM, 360 * i / lados)];
+}
+
+// el PolygonLayer no se veia, se dibuja a mano como la ruta
+Widget capaZona(LatLng centro, double radioM, Color color) =>
+    _CapaZona(puntos: puntosCirculo(centro, radioM), color: color);
+
+class _CapaZona extends StatelessWidget {
+  const _CapaZona({required this.puntos, required this.color});
+
+  final List<LatLng> puntos;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final camara = MapCamera.of(context);
+    return IgnorePointer(
+      child: SizedBox.expand(
+        child: CustomPaint(painter: _PintorZona(camara: camara, puntos: puntos, color: color)),
+      ),
+    );
+  }
+}
+
+class _PintorZona extends CustomPainter {
+  _PintorZona({required this.camara, required this.puntos, required this.color});
+
+  final MapCamera camara;
+  final List<LatLng> puntos;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (puntos.length < 3) return;
+    final inicio = camara.latLngToScreenOffset(puntos.first);
+    final contorno = Path()..moveTo(inicio.dx, inicio.dy);
+    for (final punto in puntos.skip(1)) {
+      final p = camara.latLngToScreenOffset(punto);
+      contorno.lineTo(p.dx, p.dy);
+    }
+    contorno.close();
+    canvas.drawPath(contorno, Paint()..color = color.withValues(alpha: 0.15));
+    canvas.drawPath(
+      contorno,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PintorZona anterior) =>
+      anterior.camara != camara || anterior.puntos != puntos || anterior.color != color;
+}
+
 class PantallaZona extends StatefulWidget {
   const PantallaZona({super.key, required this.dispositivo});
 
@@ -26,6 +80,7 @@ class PantallaZona extends StatefulWidget {
 }
 
 class _PantallaZonaState extends State<PantallaZona> {
+  final _mapa = MapController();
   late LatLng _centro;
   late double _radioKm;
   bool _guardando = false;
@@ -45,8 +100,18 @@ class _PantallaZonaState extends State<PantallaZona> {
         : 15.0;
   }
 
-  /// Zoom para que el circulo quepa en pantalla
-  double get _zoom => (14 - math.log(_radioKm) / math.ln2).clamp(5, 15).toDouble();
+  @override
+  void dispose() {
+    _mapa.dispose();
+    super.dispose();
+  }
+
+  CameraFit get _encuadre => CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(puntosCirculo(_centro, _radioKm * 1000, lados: 16)),
+        padding: const EdgeInsets.all(32),
+      );
+
+  void _encuadrar() => _mapa.fitCamera(_encuadre);
 
   Future<void> _guardar(Zona? zona) async {
     setState(() => _guardando = true);
@@ -75,10 +140,9 @@ class _PantallaZonaState extends State<PantallaZona> {
         children: [
           Expanded(
             child: FlutterMap(
-              key: ValueKey(_zoom.round()),
+              mapController: _mapa,
               options: MapOptions(
-                initialCenter: _centro,
-                initialZoom: _zoom,
+                initialCameraFit: _encuadre,
                 onTap: (_, punto) => setState(() => _centro = punto),
               ),
               children: [
@@ -87,24 +151,14 @@ class _PantallaZonaState extends State<PantallaZona> {
                   userAgentPackageName: 'com.example.dashguard',
                   maxZoom: 19,
                 ),
-                CircleLayer(
-                  circles: [
-                    CircleMarker(
-                      point: _centro,
-                      radius: _radioKm * 1000,
-                      useRadiusInMeter: true,
-                      color: esquema.primary.withValues(alpha: 0.12),
-                      borderColor: esquema.primary,
-                      borderStrokeWidth: 2,
-                    ),
-                  ],
-                ),
+                capaZona(_centro, _radioKm * 1000, esquema.primary),
                 MarkerLayer(
                   markers: [
                     Marker(
                       point: _centro,
                       width: 40,
                       height: 40,
+                      alignment: Alignment.topCenter,
                       child: Icon(Icons.place, size: 36, color: esquema.primary),
                     ),
                   ],
@@ -135,10 +189,11 @@ class _PantallaZonaState extends State<PantallaZona> {
                           max: _radioMaximoKm,
                           divisions: 199,
                           onChanged: (v) => setState(() => _radioKm = v),
+                          onChangeEnd: (_) => _encuadrar(),
                         ),
                       ),
                       SizedBox(
-                        width: 64,
+                        width: 72,
                         child: Text(distancia(_radioKm * 1000), textAlign: TextAlign.end),
                       ),
                     ],

@@ -1,7 +1,3 @@
-// Identidad visual de DashGuard: verde y amarillo de la universidad, fondo blanco
-// y texto negro. El verde y el amarillo nunca se usan como color de texto: solo en
-// fondos, botones, iconos, bordes y el logo.
-
 import 'package:material_ui/material_ui.dart';
 
 const verdeDashGuard = Color(0xFF00753F);
@@ -12,7 +8,6 @@ const textoSecundario = Color(0xFF5A605C);
 const fondoApp = Color(0xFFF4F7F5);
 const bordeSuave = Color(0xFFDDE3DF);
 
-/// Las letras de toda la app son 12 % mas grandes, ademas del tamano que se elija en el telefono
 const escalaTexto = 1.12;
 
 const _fuente = 'Poppins';
@@ -117,7 +112,6 @@ ThemeData temaDashGuard() {
   );
 }
 
-/// Escudo de DashGuard en un recuadro blanco, para la barra superior verde
 class EscudoBarra extends StatelessWidget {
   const EscudoBarra({super.key});
 
@@ -131,7 +125,6 @@ class EscudoBarra extends StatelessWidget {
   }
 }
 
-/// Linea amarilla debajo de la barra superior
 const lineaAmarilla = PreferredSize(
   preferredSize: Size.fromHeight(4),
   child: ColoredBox(color: amarilloDashGuard, child: SizedBox(height: 4, width: double.infinity)),

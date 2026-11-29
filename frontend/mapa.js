@@ -1,6 +1,6 @@
 'use strict';
 (function (raiz) {
-  const SALTO_MAXIMO_MS = 30000; // huecos de GPS mayores no se unen
+  const SALTO_MAXIMO_MS = 30000;
 
   function preparar(puntos) {
     const tramos = [];

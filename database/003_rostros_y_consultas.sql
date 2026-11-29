@@ -1,4 +1,3 @@
--- Rostros guardados en el backend, comando de registro de rostro e indice para la ubicacion actual
 BEGIN;
 
 ALTER TABLE public.conductores

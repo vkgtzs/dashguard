@@ -6,8 +6,8 @@ import '../datos.dart';
 import '../formato.dart';
 import '../modelos.dart';
 import 'comunes.dart';
+import 'zona.dart' show capaZona;
 
-/// Ultima ubicacion conocida del vehiculo, su estado y su kilometraje
 class PantallaUbicacion extends StatefulWidget {
   const PantallaUbicacion({super.key, required this.dispositivo});
 
@@ -88,18 +88,8 @@ class _PantallaUbicacionState extends State<PantallaUbicacion> {
                           maxZoom: 19,
                         ),
                         if (d.zona != null)
-                          CircleLayer(
-                            circles: [
-                              CircleMarker(
-                                point: LatLng(d.zona!.latitud, d.zona!.longitud),
-                                radius: d.zona!.radioM.toDouble(),
-                                useRadiusInMeter: true,
-                                color: esquema.primary.withValues(alpha: 0.08),
-                                borderColor: esquema.primary,
-                                borderStrokeWidth: 2,
-                              ),
-                            ],
-                          ),
+                          capaZona(LatLng(d.zona!.latitud, d.zona!.longitud),
+                              d.zona!.radioM.toDouble(), esquema.primary),
                         MarkerLayer(
                           markers: [
                             Marker(

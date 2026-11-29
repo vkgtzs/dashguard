@@ -1,4 +1,3 @@
-// Rutas de la Raspberry (token de dispositivo).
 const crypto = require('node:crypto');
 const express = require('express');
 const { validarRegistro, UUID, SHA256 } = require('./validar');
@@ -6,12 +5,11 @@ const { validarRegistro, UUID, SHA256 } = require('./validar');
 const BUCKET = 'dashguard-evidencias';
 const EXTENSION = { 'image/jpeg': 'jpg', 'video/mp4': 'mp4' };
 const SEGUNDOS_VIGENCIA_COMANDO = 120;
-const DISTANCIA_MINIMA_VALIDA_M = 300; // igual que en la Raspberry
+const DISTANCIA_MINIMA_VALIDA_M = 300;
 
 const digest = x => crypto.createHash('sha256').update(x).digest('hex');
 const rutaArchivo = (dispositivo, id, tipo) => `${dispositivo}/${id}.${tipo === 'foto' ? 'jpg' : 'mp4'}`;
 
-// zona permitida del vehiculo, o null si no tiene
 const zonaDe = d => (d.zona_radio_m == null ? null
   : { latitud: d.zona_latitud, longitud: d.zona_longitud, radio_m: d.zona_radio_m });
 
@@ -49,7 +47,6 @@ async function aplicar(supabase, dispositivo, { id, tipo, datos: d }) {
     }
 
     case 'sesion_fin': {
-      // Una Raspberry con la version anterior no califica el recorrido: se decide por distancia
       const cierre = { fin: d.fecha, distancia_m: d.distancia_m,
                        valido: d.valido ?? d.distancia_m >= DISTANCIA_MINIMA_VALIDA_M };
       return datos(await supabase.from('sesiones')
@@ -60,8 +57,7 @@ async function aplicar(supabase, dispositivo, { id, tipo, datos: d }) {
     case 'punto':
       return datos(await insertar('puntos', { id, dispositivo_id: dispositivo.id, ...d }));
 
-    case 'posicion':
-      // solo reemplaza la posicion guardada si esta es mas reciente
+    case 'posicion':  // solo si es mas nueva que la guardada
       return datos(await supabase.from('dispositivos')
         .update({ posicion_latitud: d.latitud, posicion_longitud: d.longitud,
                   posicion_velocidad_kmh: d.velocidad_kmh, posicion_fecha: d.fecha })
@@ -143,7 +139,7 @@ function rutasDispositivo(supabase) {
         await aplicar(supabase, req.dispositivo, registro);
         confirmados.push(registro.id);
       } catch (error) {
-        // 23503 = llave foranea, 23514 = check
+        // 23503 llave foranea, 23514 check
         if (!['23503', '23514'].includes(error.code)) throw error;
         rechazados.push({ id: registro.id, motivo: 'No cumple las restricciones de la base de datos' });
       }
@@ -162,7 +158,6 @@ function rutasDispositivo(supabase) {
     const subida = await bucket.upload(ruta, req.body,
       { contentType: req.headers['content-type'], upsert: false });
     if (subida.error) {
-      // reintento: se acepta si es el mismo archivo
       const previo = datos(await bucket.download(ruta));
       if (digest(Buffer.from(await previo.arrayBuffer())) !== sha)
         return res.status(409).json({ error: 'Ya existe un archivo distinto con ese id' });
@@ -189,7 +184,6 @@ function rutasDispositivo(supabase) {
     res.json({ limite_velocidad_kmh, zona, conductores, comandos });
   });
 
-  // rostros de los conductores activos de la cuenta, para verificar en el vehiculo
   r.get('/rostros', async (req, res) => {
     res.json({ conductores: datos(await supabase.from('conductores')
       .select('id,nombre,descriptores,rostro_actualizado')

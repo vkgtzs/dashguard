@@ -1,4 +1,3 @@
-// npm test (usa un Supabase simulado, sin red)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validarRegistro } = require('../src/validar');

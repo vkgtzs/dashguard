@@ -5,7 +5,6 @@ import '../datos.dart';
 import '../tema.dart';
 import 'comunes.dart';
 
-/// Formulario para dar de alta un vehiculo; al guardar muestra su configuracion
 class PantallaAgregarVehiculo extends StatefulWidget {
   const PantallaAgregarVehiculo({super.key});
 
@@ -101,7 +100,6 @@ class _PantallaAgregarVehiculoState extends State<PantallaAgregarVehiculo> {
   }
 }
 
-/// Muestra el dispositivo.json que se copia a la Raspberry. La clave no se vuelve a mostrar.
 class PantallaConfiguracionVehiculo extends StatelessWidget {
   const PantallaConfiguracionVehiculo({super.key, required this.nombre, required this.configuracion});
 

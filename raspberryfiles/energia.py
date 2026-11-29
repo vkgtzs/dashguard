@@ -2,12 +2,10 @@ import subprocess
 import time
 
 PIN_MOVIMIENTO = 5
-PIN_ENCENDIDA = 13
+PIN_ENCENDIDA = 13  # tiene que ser del 9 al 27, los 0-8 traen pull up
 
 
 class EnlaceESP32:
-    """Fuente de movimiento para DetectorMovimiento, en lugar de leer el MPU directamente."""
-
     def __init__(self, pin_movimiento=PIN_MOVIMIENTO, pin_encendida=PIN_ENCENDIDA):
         from gpiozero import DigitalInputDevice, DigitalOutputDevice
 
@@ -24,12 +22,6 @@ class EnlaceESP32:
 
 
 class ApagadoAutomatico:
-    """Indica cuando apagar: sin movimiento ni recorrido abierto durante cierto tiempo.
-
-    El tiempo empieza al iniciar, asi que la Pi siempre queda encendida al menos ese
-    tiempo despues de arrancar.
-    """
-
     def __init__(self, segundos, reloj=time.monotonic):
         self.segundos = segundos
         self._ultima_actividad = reloj()
@@ -42,9 +34,7 @@ class ApagadoAutomatico:
 
 
 class Bateria:
-    """Lee el INA219 del UPS HAT. leer() devuelve None si no se puede leer."""
-
-    CORRIENTE_CARGA_MA = 20  # corriente positiva: entra a la bateria
+    CORRIENTE_CARGA_MA = 20
 
     def __init__(self):
         from smbus import SMBus
@@ -66,17 +56,6 @@ class Bateria:
 
 
 class VigilanteBateria:
-    """Decide la alerta y el apagado por bateria baja.
-
-    actualizar() devuelve:
-      "alerta"   la primera vez que baja de umbral_alerta sin cargador
-      "rearmar"  cuando se conecta el cargador o sube, para volver a avisar en la siguiente descarga
-      "apagar"   tras varias lecturas seguidas en umbral_apagado o menos sin cargador
-      None       en otro caso
-    Se piden varias lecturas seguidas porque el voltaje baja un momento con la carga
-    (camara, Wi-Fi) y una sola lectura baja no significa bateria agotada.
-    """
-
     def __init__(self, umbral_alerta=20, umbral_apagado=10, lecturas=3, alerta_enviada=False):
         self.umbral_alerta = umbral_alerta
         self.umbral_apagado = umbral_apagado
@@ -103,5 +82,4 @@ class VigilanteBateria:
 
 
 def apagar_raspberry():
-    # Requiere la regla de sudo de /etc/sudoers.d/dashguard-apagado
     subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "poweroff"], check=True, timeout=30)

@@ -17,6 +17,16 @@ Future<List<Dispositivo>> obtenerDispositivos() async {
 
 /// Recorridos de un vehiculo, del mas reciente al mas antiguo.
 /// Sin incluirNoValidos solo trae los que fueron un viaje real.
+/// Da de alta un vehiculo en la cuenta. Devuelve el vehiculo y el contenido de
+/// dispositivo.json para la Raspberry; la clave solo se entrega esta vez.
+Future<(Dispositivo, String)> crearDispositivo(String id, String nombre) async {
+  final json = await _llamar('POST', '/api/dispositivos', cuerpo: {'id': id, 'nombre': nombre});
+  return (
+    Dispositivo.fromJson(json['dispositivo'] as Map<String, dynamic>),
+    const JsonEncoder.withIndent('  ').convert(json['configuracion']),
+  );
+}
+
 Future<Pagina<Sesion>> obtenerSesiones(String dispositivoId,
         {DateTime? antes, bool incluirNoValidos = false}) =>
     _pagina('/api/sesiones', 'sesiones', Sesion.fromJson,
@@ -59,6 +69,10 @@ Future<void> cambiarLimite(String dispositivoId, int limiteKmh) =>
     _llamar('PATCH', '/api/dispositivos/$dispositivoId', cuerpo: {'limite_velocidad_kmh': limiteKmh});
 
 /// Pide al vehiculo una foto o un video corto
+/// Define la zona permitida del vehiculo; null la quita
+Future<void> cambiarZona(String dispositivoId, Zona? zona) =>
+    _llamar('PATCH', '/api/dispositivos/$dispositivoId', cuerpo: {'zona': zona?.toJson()});
+
 Future<Comando> solicitarCaptura(String dispositivoId, String tipo) async {
   final json = await _llamar('POST', '/api/comandos',
       cuerpo: {'dispositivo_id': dispositivoId, 'tipo': tipo});

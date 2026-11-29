@@ -1,10 +1,3 @@
-"""Captura de foto y video corto con Picamera2.
-
-La camara se abre solo durante cada captura y se libera al terminar,
-para no ocupar memoria mientras no se usa. Mientras la camara esta en
-uso se enciende el LED indicador, para que las personas en el vehiculo
-sepan que se esta capturando.
-"""
 import threading
 import time
 from contextlib import contextmanager
@@ -18,9 +11,6 @@ CUADROS_VIDEO = 15
 BITRATE_VIDEO = 2_000_000
 SEGUNDOS_VIDEO = 10
 ESPERA_EXPOSICION_S = 1.5
-
-# La camara va montada de cabeza en la carcasa: se gira 180 grados (volteo horizontal + vertical).
-# Aplica a fotos, videos y a los cuadros del reconocimiento facial.
 GIRAR_180 = True
 
 PIN_LED = 26  # GPIO26, pin fisico 37

@@ -73,7 +73,8 @@ const validadores = {
   }),
 
   alerta: d => {
-    if (!['conductor_no_reconocido', 'verificacion_no_concluyente', 'exceso_velocidad', 'bateria_baja']
+    if (!['conductor_no_reconocido', 'verificacion_no_concluyente', 'exceso_velocidad', 'bateria_baja',
+                    'fuera_de_zona']
       .includes(d.tipo))
       throw Error('tipo de alerta desconocido');
     const detalle = d.detalle ?? {};

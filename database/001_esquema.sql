@@ -15,6 +15,9 @@ CREATE TABLE public.dispositivos (
     bateria_porcentaje integer CHECK (bateria_porcentaje BETWEEN 0 AND 100),
     bateria_cargando boolean,
     bateria_fecha timestamptz,
+    zona_latitud double precision CHECK (zona_latitud BETWEEN -90 AND 90),
+    zona_longitud double precision CHECK (zona_longitud BETWEEN -180 AND 180),
+    zona_radio_m integer CHECK (zona_radio_m BETWEEN 100 AND 500000),
     creado_en timestamptz NOT NULL DEFAULT now()
 );
 
@@ -80,7 +83,8 @@ CREATE TABLE public.alertas (
     dispositivo_id text NOT NULL REFERENCES public.dispositivos(id) ON DELETE CASCADE,
     sesion_id uuid,
     tipo text NOT NULL CHECK (tipo IN ('conductor_no_reconocido', 'verificacion_no_concluyente',
-                                    'exceso_velocidad', 'bateria_baja')),
+                                    'exceso_velocidad', 'bateria_baja',
+                                    'fuera_de_zona')),
     fecha timestamptz NOT NULL,
     latitud double precision CHECK (latitud BETWEEN -90 AND 90),
     longitud double precision CHECK (longitud BETWEEN -180 AND 180),

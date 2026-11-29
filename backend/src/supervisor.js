@@ -1,7 +1,8 @@
 // Rutas de la aplicacion del supervisor (sesion de Supabase Auth).
+const crypto = require('node:crypto');
 const express = require('express');
 const { UUID } = require('./validar');
-const { expirarComandos, datos, BUCKET } = require('./dispositivo');
+const { expirarComandos, datos, BUCKET, zonaDe } = require('./dispositivo');
 
 const PAGINA = 1000;      // maximo de filas por consulta en Supabase
 const PAGINA_LISTAS = 50; // filas por pagina en las listas de la app
@@ -76,11 +77,12 @@ function rutasSupervisor(supabase) {
   r.get('/dispositivos', async (req, res) => {
     const dispositivos = datos(await supabase.from('dispositivos')
       .select('id,nombre,limite_velocidad_kmh,visto_en,posicion_latitud,posicion_longitud,posicion_velocidad_kmh,' +
-              'posicion_fecha,bateria_porcentaje,bateria_cargando,bateria_fecha')
+              'posicion_fecha,bateria_porcentaje,bateria_cargando,bateria_fecha,zona_latitud,zona_longitud,zona_radio_m')
       .eq('supervisor_id', req.usuario.id).order('nombre'));
     const resumen = await Promise.all(dispositivos.map(async fila => {
       const { posicion_latitud, posicion_longitud, posicion_velocidad_kmh, posicion_fecha,
-              bateria_porcentaje, bateria_cargando, bateria_fecha, ...d } = fila;
+              bateria_porcentaje, bateria_cargando, bateria_fecha,
+              zona_latitud, zona_longitud, zona_radio_m, ...d } = fila;
       const enRuta = datos(await supabase.from('puntos')
         .select('fecha,latitud,longitud,velocidad_kmh').eq('dispositivo_id', d.id)
         .order('fecha', { ascending: false }).limit(1).maybeSingle());
@@ -96,6 +98,7 @@ function rutasSupervisor(supabase) {
       return {
         ...d,
         ultima_posicion: posicion,
+        zona: zonaDe({ zona_latitud, zona_longitud, zona_radio_m }),
         bateria: bateria_porcentaje == null ? null
           : { porcentaje: bateria_porcentaje, cargando: Boolean(bateria_cargando), fecha: bateria_fecha },
         en_recorrido: Boolean(ultima && !ultima.fin),
@@ -107,13 +110,29 @@ function rutasSupervisor(supabase) {
     limpiarRecorridosNoValidos(supabase);
   });
 
+  // cambia el limite de velocidad y/o la zona permitida (zona: null la quita)
   r.patch('/dispositivos/:id', async (req, res) => {
+    const cambios = {};
     const limite = req.body?.limite_velocidad_kmh;
-    if (!Number.isInteger(limite) || limite < 10 || limite > 200)
-      return res.status(400).json({ error: 'El limite debe ser un entero entre 10 y 200 km/h' });
+    if (limite !== undefined) {
+      if (!Number.isInteger(limite) || limite < 10 || limite > 200)
+        return res.status(400).json({ error: 'El limite debe ser un entero entre 10 y 200 km/h' });
+      cambios.limite_velocidad_kmh = limite;
+    }
+    const zona = req.body?.zona;
+    if (zona === null) {
+      Object.assign(cambios, { zona_latitud: null, zona_longitud: null, zona_radio_m: null });
+    } else if (zona !== undefined) {
+      const { latitud, longitud, radio_m } = zona;
+      if (typeof latitud !== 'number' || Math.abs(latitud) > 90 || typeof longitud !== 'number' ||
+          Math.abs(longitud) > 180 || !Number.isInteger(radio_m) || radio_m < 100 || radio_m > 500000)
+        return res.status(400).json({ error: 'Zona invalida: radio entero de 100 m a 500 km' });
+      Object.assign(cambios, { zona_latitud: latitud, zona_longitud: longitud, zona_radio_m: radio_m });
+    }
+    if (!Object.keys(cambios).length) return res.status(400).json({ error: 'Nada que cambiar' });
     if (!esPropio(req, req.params.id)) return noEncontrado(res);
-    datos(await supabase.from('dispositivos').update({ limite_velocidad_kmh: limite }).eq('id', req.params.id));
-    res.json({ id: req.params.id, limite_velocidad_kmh: limite });
+    datos(await supabase.from('dispositivos').update(cambios).eq('id', req.params.id));
+    res.json({ id: req.params.id, ...cambios });
   });
 
   // sesiones, por paginas del inicio mas reciente al mas antiguo
@@ -228,6 +247,23 @@ function rutasSupervisor(supabase) {
   r.get('/conductores', async (req, res) => {
     res.json({ conductores: datos(await supabase.from('conductores')
       .select(CAMPOS_CONDUCTOR).eq('supervisor_id', req.usuario.id).order('nombre')) });
+  });
+
+  // alta de un vehiculo desde la app: genera la clave de la Raspberry y la entrega una sola vez
+  r.post('/dispositivos', async (req, res) => {
+    const id = typeof req.body?.id === 'string' ? req.body.id.trim().toLowerCase() : '';
+    if (!/^[a-z0-9-]{1,80}$/.test(id))
+      return res.status(400).json({ error: 'El ID solo puede tener minúsculas, números y guiones' });
+    if (!nombreValido(req.body?.nombre)) return res.status(400).json({ error: 'Nombre de 1 a 80 caracteres' });
+    const token = crypto.randomBytes(32).toString('base64url');
+    const { data: dispositivo, error } = await supabase.from('dispositivos')
+      .insert({ id, nombre: req.body.nombre.trim(), supervisor_id: req.usuario.id,
+                token_sha256: crypto.createHash('sha256').update(token).digest('hex') })
+      .select('id,nombre,limite_velocidad_kmh,visto_en').single();
+    if (error?.code === '23505') return res.status(409).json({ error: 'Ya existe un vehículo con ese ID' });
+    if (error) throw error;
+    const backend = process.env.BACKEND_PUBLICO || `https://${req.get('host')}`;
+    res.status(201).json({ dispositivo, configuracion: { backend, dispositivo_id: id, token } });
   });
 
   r.post('/conductores', async (req, res) => {

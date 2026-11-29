@@ -87,6 +87,19 @@ class _PantallaUbicacionState extends State<PantallaUbicacion> {
                           userAgentPackageName: 'com.example.dashguard',
                           maxZoom: 19,
                         ),
+                        if (d.zona != null)
+                          CircleLayer(
+                            circles: [
+                              CircleMarker(
+                                point: LatLng(d.zona!.latitud, d.zona!.longitud),
+                                radius: d.zona!.radioM.toDouble(),
+                                useRadiusInMeter: true,
+                                color: esquema.primary.withValues(alpha: 0.08),
+                                borderColor: esquema.primary,
+                                borderStrokeWidth: 2,
+                              ),
+                            ],
+                          ),
                         MarkerLayer(
                           markers: [
                             Marker(

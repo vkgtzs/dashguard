@@ -15,6 +15,23 @@ class Bateria {
       );
 }
 
+/// Zona permitida: circulo con centro y radio; al salir el vehiculo manda una alerta
+class Zona {
+  const Zona({required this.latitud, required this.longitud, required this.radioM});
+
+  final double latitud;
+  final double longitud;
+  final int radioM;
+
+  factory Zona.fromJson(Map<String, dynamic> j) => Zona(
+        latitud: (j['latitud'] as num).toDouble(),
+        longitud: (j['longitud'] as num).toDouble(),
+        radioM: (j['radio_m'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {'latitud': latitud, 'longitud': longitud, 'radio_m': radioM};
+}
+
 class Dispositivo {
   const Dispositivo({
     required this.id,
@@ -26,6 +43,7 @@ class Dispositivo {
     this.recorridos = 0,
     this.distanciaTotalM = 0,
     this.bateria,
+    this.zona,
   });
 
   final String id;
@@ -46,10 +64,18 @@ class Dispositivo {
   /// null si la Raspberry nunca ha reportado bateria
   final Bateria? bateria;
 
-  Dispositivo conLimite(int limite) => Dispositivo(
+  /// null si no tiene zona permitida
+  final Zona? zona;
+
+  Dispositivo conLimite(int limite) => _copia(limite, zona);
+
+  Dispositivo conZona(Zona? nueva) => _copia(limiteVelocidadKmh, nueva);
+
+  Dispositivo _copia(int limite, Zona? nuevaZona) => Dispositivo(
         id: id,
         nombre: nombre,
         limiteVelocidadKmh: limite,
+        zona: nuevaZona,
         vistoEn: vistoEn,
         ultimaPosicion: ultimaPosicion,
         enRecorrido: enRecorrido,
@@ -70,6 +96,7 @@ class Dispositivo {
         recorridos: (j['recorridos'] as num?)?.toInt() ?? 0,
         distanciaTotalM: (j['distancia_total_m'] as num?)?.toDouble() ?? 0,
         bateria: j['bateria'] == null ? null : Bateria.fromJson(j['bateria'] as Map<String, dynamic>),
+        zona: j['zona'] == null ? null : Zona.fromJson(j['zona'] as Map<String, dynamic>),
       );
 }
 

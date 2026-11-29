@@ -4,6 +4,7 @@ import '../datos.dart';
 import '../formato.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'agregar_vehiculo.dart';
 import 'comunes.dart';
 import 'vehiculo.dart';
 
@@ -28,8 +29,26 @@ class _PantallaVehiculosState extends State<PantallaVehiculos> {
     }
   }
 
+  Future<void> _agregar() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PantallaAgregarVehiculo()),
+    );
+    _recargar();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _agregar,
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar vehículo'),
+      ),
+      body: _lista(),
+    );
+  }
+
+  Widget _lista() {
     return FutureBuilder<List<Dispositivo>>(
       future: _dispositivos,
       builder: (context, snapshot) {
@@ -46,11 +65,11 @@ class _PantallaVehiculosState extends State<PantallaVehiculos> {
               ? ListView(
                   children: const [
                     SizedBox(height: 120),
-                    Center(child: Text('No tienes vehículos asignados')),
+                    Center(child: Text('Aún no tienes vehículos.\nAgrégalo con el botón de abajo.', textAlign: TextAlign.center)),
                   ],
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), // espacio para el boton
                   itemCount: dispositivos.length,
                   itemBuilder: (context, i) {
                     final d = dispositivos[i];

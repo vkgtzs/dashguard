@@ -185,3 +185,30 @@ test('posicion estacionado y alerta de bateria baja', () => {
   assert.equal(a.datos.tipo, 'bateria_baja');
   assert.equal(a.datos.sesion_id, null);
 });
+
+test('supervisor: alta de vehiculo valida ID y nombre', async () => {
+  const supabase = supabaseSimulado({ data: [{ id: 'pi-1' }], error: null });
+  supabase.auth.getUser = async () => ({ data: { user: { id: 'u-1' } }, error: null });
+  await conServidor(supabase, async base => {
+    const cabeceras = { Authorization: 'Bearer valido', 'Content-Type': 'application/json' };
+    const alta = cuerpo => fetch(base + '/api/dispositivos', { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) });
+    assert.equal((await alta({ id: 'auto con espacios', nombre: 'Auto' })).status, 400);
+    assert.equal((await alta({ id: 'pi-2', nombre: '   ' })).status, 400);
+  });
+});
+
+test('supervisor: zona permitida se valida', async () => {
+  const supabase = supabaseSimulado({ data: [{ id: 'pi-1' }], error: null });
+  supabase.auth.getUser = async () => ({ data: { user: { id: 'u-1' } }, error: null });
+  await conServidor(supabase, async base => {
+    const cabeceras = { Authorization: 'Bearer valido', 'Content-Type': 'application/json' };
+    const cambiar = cuerpo => fetch(base + '/api/dispositivos/pi-1', { method: 'PATCH', headers: cabeceras, body: JSON.stringify(cuerpo) });
+    assert.equal((await cambiar({ zona: { latitud: 32.5, longitud: -117, radio_m: 50 } })).status, 400);
+    assert.equal((await cambiar({ zona: { latitud: 99, longitud: -117, radio_m: 5000 } })).status, 400);
+    assert.equal((await cambiar({})).status, 400);
+    assert.equal((await cambiar({ zona: { latitud: 32.5, longitud: -117, radio_m: 15000 } })).status, 200);
+    assert.equal((await cambiar({ zona: null })).status, 200);
+  });
+  const alerta = validarRegistro({ id: ID, tipo: 'alerta', datos: { tipo: 'fuera_de_zona', fecha: FECHA } });
+  assert.equal(alerta.datos.tipo, 'fuera_de_zona');
+});

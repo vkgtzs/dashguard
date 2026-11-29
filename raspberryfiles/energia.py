@@ -1,12 +1,3 @@
-"""Enlace con el ESP32-C3 que vigila el movimiento y apagado automatico de la Raspberry.
-
-- GPIO5 (pin 29), entrada: el ESP la pone en alto mientras hay movimiento.
-- GPIO13 (pin 33), salida: en alto mientras DashGuard corre; al apagarse la Pi
-  queda en bajo y el ESP puede dormir. Debe ser un GPIO del 9 al 27, que por
-  defecto tienen resistencia hacia abajo; los GPIO 0-8 la tienen hacia arriba.
-- El ESP despierta a la Pi apagada con un pulso en GPIO3 (pin 5); eso lo hace
-  el firmware de la Raspberry, aqui no hace falta codigo.
-"""
 import subprocess
 import time
 

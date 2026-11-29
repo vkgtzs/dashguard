@@ -7,6 +7,7 @@ import 'comunes.dart';
 import 'evidencias.dart';
 import 'recorridos.dart';
 import 'ubicacion.dart';
+import 'zona.dart';
 
 /// Detalle de un vehiculo: ubicacion, recorridos, evidencias, captura y limite de velocidad
 class PantallaVehiculo extends StatefulWidget {
@@ -54,6 +55,13 @@ class _PantallaVehiculoState extends State<PantallaVehiculo> {
     }
   }
 
+  Future<void> _editarZona() async {
+    final actualizado = await Navigator.of(context).push<Dispositivo>(
+      MaterialPageRoute(builder: (_) => PantallaZona(dispositivo: _d)),
+    );
+    if (actualizado != null && mounted) setState(() => _d = actualizado);
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -62,6 +70,11 @@ class _PantallaVehiculoState extends State<PantallaVehiculo> {
         appBar: AppBar(
           title: Text(_d.nombre),
           actions: [
+            IconButton(
+              tooltip: 'Zona permitida',
+              icon: Icon(_d.zona == null ? Icons.add_location_alt_outlined : Icons.share_location),
+              onPressed: _editarZona,
+            ),
             IconButton(
               tooltip: 'Límite de velocidad',
               icon: const Icon(Icons.speed),
@@ -83,7 +96,7 @@ class _PantallaVehiculoState extends State<PantallaVehiculo> {
         ),
         body: TabBarView(
           children: [
-            PantallaUbicacion(key: ValueKey('ubicacion$_recarga'), dispositivo: _d),
+            PantallaUbicacion(key: ValueKey('ubicacion$_recarga${_d.zona?.latitud}${_d.zona?.radioM}'), dispositivo: _d),
             PantallaRecorridos(key: ValueKey('recorridos${_d.limiteVelocidadKmh}'), dispositivo: _d),
             PantallaEvidencias(key: ValueKey('evidencias$_recarga'), dispositivo: _d),
           ],

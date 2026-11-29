@@ -68,6 +68,7 @@ String textoAlerta(String tipo) => switch (tipo) {
       'verificacion_no_concluyente' => 'Verificación no concluyente',
       'exceso_velocidad' => 'Exceso de velocidad',
       'bateria_baja' => 'Batería baja',
+      'fuera_de_zona' => 'Salió de la zona permitida',
       _ => 'Alerta',
     };
 
@@ -76,6 +77,7 @@ IconData iconoAlerta(String tipo) => switch (tipo) {
       'verificacion_no_concluyente' => Icons.gpp_maybe_outlined,
       'exceso_velocidad' => Icons.speed,
       'bateria_baja' => Icons.battery_alert,
+      'fuera_de_zona' => Icons.wrong_location_outlined,
       _ => Icons.warning_amber_outlined,
     };
 
@@ -84,6 +86,7 @@ Color colorAlerta(String tipo) => switch (tipo) {
       'verificacion_no_concluyente' => const Color(0xFFC96816),
       'exceso_velocidad' => const Color(0xFFC96816),
       'bateria_baja' => const Color(0xFFC96816),
+      'fuera_de_zona' => const Color(0xFFB3261E),
       _ => const Color(0xFF757575),
     };
 

@@ -11,6 +11,10 @@ const DISTANCIA_MINIMA_VALIDA_M = 300; // igual que en la Raspberry
 const digest = x => crypto.createHash('sha256').update(x).digest('hex');
 const rutaArchivo = (dispositivo, id, tipo) => `${dispositivo}/${id}.${tipo === 'foto' ? 'jpg' : 'mp4'}`;
 
+// zona permitida del vehiculo, o null si no tiene
+const zonaDe = d => (d.zona_radio_m == null ? null
+  : { latitud: d.zona_latitud, longitud: d.zona_longitud, radio_m: d.zona_radio_m });
+
 function datos(respuesta) {
   if (respuesta.error) throw respuesta.error;
   return respuesta.data;
@@ -114,7 +118,8 @@ function rutasDispositivo(supabase) {
     const token = (req.headers.authorization || '').replace(/^Bearer /, '');
     if (token.length < 32) return res.status(401).json({ error: 'Autenticacion requerida' });
     const dispositivo = datos(await supabase.from('dispositivos')
-      .select('id,supervisor_id,limite_velocidad_kmh').eq('token_sha256', digest(token)).maybeSingle());
+      .select('id,supervisor_id,limite_velocidad_kmh,zona_latitud,zona_longitud,zona_radio_m')
+      .eq('token_sha256', digest(token)).maybeSingle());
     if (!dispositivo) return res.status(401).json({ error: 'Token de dispositivo desconocido' });
     req.dispositivo = dispositivo;
     next();
@@ -167,6 +172,7 @@ function rutasDispositivo(supabase) {
 
   r.get('/estado', async (req, res) => {
     const { id, supervisor_id, limite_velocidad_kmh } = req.dispositivo;
+    const zona = zonaDe(req.dispositivo);
     await expirarComandos(supabase, [id]);
     const comandos = datos(await supabase.from('comandos').select('id,tipo,conductor_id,creado_en')
       .eq('dispositivo_id', id).eq('estado', 'pendiente').order('creado_en'));
@@ -180,7 +186,7 @@ function rutasDispositivo(supabase) {
       cambios.bateria_fecha = cambios.visto_en;
     }
     datos(await supabase.from('dispositivos').update(cambios).eq('id', id));
-    res.json({ limite_velocidad_kmh, conductores, comandos });
+    res.json({ limite_velocidad_kmh, zona, conductores, comandos });
   });
 
   // rostros de los conductores activos de la cuenta, para verificar en el vehiculo
@@ -194,4 +200,4 @@ function rutasDispositivo(supabase) {
   return r;
 }
 
-module.exports = { rutasDispositivo, expirarComandos, datos, BUCKET };
+module.exports = { zonaDe, rutasDispositivo, expirarComandos, datos, BUCKET };

@@ -5,8 +5,6 @@ import threading
 import time
 
 CADUCIDAD_S = 10
-# Algunos NEO-6M con firmware viejo reportan fechas de hace ~20 anos (reinicio de semana GPS);
-# una fecha anterior a esta se descarta.
 ANIO_MINIMO_GPS = 2025
 RADIO_TIERRA_M = 6371008.8
 

@@ -76,6 +76,10 @@ class _PantallaAlertasState extends State<PantallaAlertas> {
     if (a.tipo == 'exceso_velocidad' && kmh is num) {
       return '${fechaHora(a.fecha)} · ${velocidad(kmh.toDouble())}';
     }
+    final lejos = a.detalle['distancia_m'];
+    if (a.tipo == 'fuera_de_zona' && lejos is num) {
+      return '${fechaHora(a.fecha)} · a ${distancia(lejos.toDouble())} del centro';
+    }
     final porcentaje = a.detalle['porcentaje'];
     if (a.tipo == 'bateria_baja' && porcentaje is num) {
       return '${fechaHora(a.fecha)} · quedaba ${porcentaje.round()} %';

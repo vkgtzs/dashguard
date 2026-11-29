@@ -1,12 +1,3 @@
-"""Nivel de bateria del UPS HAT (Seengreat Pi Zero UPS HAT A) por su INA219.
-
-    python3 bateria.py          # una lectura
-    python3 bateria.py --cada 5 # una lectura cada 5 s (Ctrl+C para salir)
-
-El INA219 esta en el bus I2C 1, direccion 0x43. Con su configuracion de fabrica
-mide sin calibrar el voltaje de la bateria (registro 0x02) y el voltaje en la
-resistencia de medicion (registro 0x01), del que sale la corriente.
-"""
 import argparse
 import time
 

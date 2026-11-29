@@ -1,20 +1,3 @@
-"""DashGuard v2 en la Raspberry.
-
-- Abre y cierra recorridos segun el movimiento (IMU, o GPS si la IMU falla).
-- Registra un punto GPS cada pocos segundos y la distancia recorrida.
-- Genera alerta de exceso de velocidad con el limite configurado en la app.
-- Verifica el rostro del conductor al iniciar cada recorrido.
-- Atiende los comandos de foto, video o registro de rostro que pide el supervisor.
-- Mantiene al dia los rostros de los conductores de la cuenta.
-- Con el ESP32-C3 conectado, toma de el el movimiento y se apaga sola tras
-  20 min sin movimiento (el ESP la vuelve a despertar). Para trabajar en la Pi
-  sin que se apague: touch ~/dashguard/config/no_apagar
-- Todo pasa por la cola local (almacen) y se sincroniza con el backend.
-
-Uso:
-    python3 dashguard.py                  # funcionamiento normal
-    python3 dashguard.py --probar-camara  # toma una foto y un video y termina
-"""
 import argparse
 import queue
 import signal
@@ -31,6 +14,7 @@ import rostros
 import sincronizar
 from imu import IMU, DetectorMovimiento
 from velocidad import DetectorExceso
+from zona import VigilanteZona
 
 BASE = Path.home() / "dashguard"
 CONFIG = BASE / "config" / "dispositivo.json"
@@ -387,6 +371,7 @@ def main():
     vigilante = energia.VigilanteBateria(BATERIA_ALERTA, BATERIA_APAGADO,
                                          alerta_enviada=almacen.leer_ajuste(db, "bateria_alerta_enviada", False))
     ultima_bateria = ultima_posicion = None
+    vigilante_zona = VigilanteZona()
 
     hilos = [threading.Thread(target=gps.leer_puerto, args=(estado_gps, parar), daemon=True),
              threading.Thread(target=hilo_red, args=(config,), daemon=True),
@@ -429,6 +414,18 @@ def main():
                         **posicion_actual(estado_gps),
                         detalle=dict(velocidad_kmh=round(exceso.maxima_kmh, 1), limite_kmh=limite)))
                     log(f"Alerta: exceso de velocidad {exceso.maxima_kmh:.0f} km/h (limite {limite})")
+                    sincronizar_ya.set()
+
+            # zona permitida: alerta al salir, con buena senal GPS
+            if senal_buena(lectura):
+                zona = almacen.leer_ajuste(db, "zona")
+                distancia = vigilante_zona.actualizar(zona, lectura["latitud"], lectura["longitud"])
+                if distancia is not None:
+                    almacen.encolar(db, "alerta", dict(
+                        sesion_id=recorrido.id, tipo="fuera_de_zona", fecha=almacen.ahora_utc(),
+                        latitud=lectura["latitud"], longitud=lectura["longitud"],
+                        detalle=dict(distancia_m=round(distancia), radio_m=zona["radio_m"])))
+                    log(f"Alerta: fuera de la zona permitida ({distancia / 1000:.1f} km del centro)")
                     sincronizar_ya.set()
 
             # posicion con el vehiculo estacionado: al tener senal y luego cada 5 min

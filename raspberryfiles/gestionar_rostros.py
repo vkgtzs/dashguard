@@ -1,16 +1,3 @@
-"""Rostros de conductores desde la terminal de la Raspberry.
-
-Lo normal es registrar rostros desde la app (Conductores > Registrar rostro).
-Esta herramienta sirve para pruebas y para subir registros hechos antes.
-
-    python3 gestionar_rostros.py registrar --id <uuid-del-conductor> --nombre "Nombre"
-    python3 gestionar_rostros.py subir       # envia al servidor los rostros guardados en esta Pi
-    python3 gestionar_rostros.py listar
-    python3 gestionar_rostros.py verificar
-
-Detener antes el servicio (systemctl --user stop dashguard) porque usa la misma camara.
-Los rostros se envian al servidor la proxima vez que corra el servicio.
-"""
 import argparse
 import re
 import sys

@@ -81,6 +81,7 @@ def consultar_estado(db, config, enviar=urlopen, bateria=None):
         ruta += f"?bateria={bateria['porcentaje']}&cargando={int(bateria['cargando'])}"
     estado = _peticion(config, ruta, enviar=enviar)
     almacen.guardar_ajuste(db, "limite_velocidad_kmh", estado["limite_velocidad_kmh"])
+    almacen.guardar_ajuste(db, "zona", estado.get("zona"))
     almacen.guardar_ajuste(db, "conductores", estado["conductores"])
     return [c for c in estado["comandos"] if almacen.comando_es_nuevo(db, c["id"])]
 

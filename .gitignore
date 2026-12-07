@@ -12,3 +12,4 @@ pi-actual/
 # ESP-IDF: archivos generados al compilar
 esp32/*/build/
 esp32/*/sdkconfig.old
+dispositivo_respaldo.json

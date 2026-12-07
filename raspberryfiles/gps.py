@@ -133,6 +133,7 @@ class EstadoGPS:
                              satelites=satelites, hdop=hdop)
             if velocidad and ahora - velocidad[0] <= CADUCIDAD_S:
                 resultado["velocidad_kmh"] = velocidad[1]
+                resultado["marca_velocidad"] = velocidad[0]
         return resultado
 
 

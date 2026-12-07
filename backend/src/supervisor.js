@@ -57,7 +57,7 @@ function rutasSupervisor(supabase) {
   const noEncontrado = res => res.status(404).json({ error: 'No encontrado' });
 
   function pagina(req, res) {
-    const { dispositivo_id, antes } = req.query;
+    const { dispositivo_id, antes, desde } = req.query;
     if (dispositivo_id !== undefined && !esPropio(req, dispositivo_id)) {
       noEncontrado(res);
       return null;
@@ -66,12 +66,16 @@ function rutasSupervisor(supabase) {
       res.status(400).json({ error: 'antes debe ser una fecha ISO' });
       return null;
     }
-    return { dispositivos: dispositivo_id ? [dispositivo_id] : req.dispositivos, antes };
+    if (desde !== undefined && (typeof desde !== 'string' || Number.isNaN(Date.parse(desde)))) {
+      res.status(400).json({ error: 'desde debe ser una fecha ISO' });
+      return null;
+    }
+    return { dispositivos: dispositivo_id ? [dispositivo_id] : req.dispositivos, antes, desde };
   }
 
   r.get('/dispositivos', async (req, res) => {
     const dispositivos = datos(await supabase.from('dispositivos')
-      .select('id,nombre,limite_velocidad_kmh,visto_en,posicion_latitud,posicion_longitud,posicion_velocidad_kmh,' +
+      .select('id,nombre,limite_velocidad_kmh,limite_aplicado_kmh,limite_aplicado_en,visto_en,posicion_latitud,posicion_longitud,posicion_velocidad_kmh,' +
               'posicion_fecha,bateria_porcentaje,bateria_cargando,bateria_fecha,zona_latitud,zona_longitud,zona_radio_m')
       .eq('supervisor_id', req.usuario.id).order('nombre'));
     const resumen = await Promise.all(dispositivos.map(async fila => {
@@ -132,17 +136,18 @@ function rutasSupervisor(supabase) {
     const filtro = pagina(req, res);
     if (!filtro) return;
     let consulta = supabase.from('sesiones')
-      .select('id,dispositivo_id,inicio,fin,verificacion,distancia_m,valido,conductores(nombre)')
+      .select('id,dispositivo_id,inicio,fin,verificacion,distancia_m,distancia_parcial,valido,conductores(nombre)')
       .in('dispositivo_id', filtro.dispositivos)
       .order('inicio', { ascending: false }).order('id', { ascending: false }).limit(PAGINA_LISTAS);
     if (req.query.incluir_no_validos !== '1') consulta = consulta.or(VALIDOS);
     if (filtro.antes) consulta = consulta.lt('inicio', filtro.antes);
+    if (filtro.desde) consulta = consulta.gte('inicio', filtro.desde);
     res.json({ sesiones: datos(await consulta), pagina: PAGINA_LISTAS });
   });
 
   r.get('/sesiones/:uuid', async (req, res) => {
     const sesion = datos(await supabase.from('sesiones')
-      .select('id,dispositivo_id,inicio,fin,verificacion,distancia_m,valido,conductores(nombre)')
+      .select('id,dispositivo_id,inicio,fin,verificacion,distancia_m,distancia_parcial,valido,conductores(nombre)')
       .eq('id', req.params.uuid).in('dispositivo_id', req.dispositivos).maybeSingle());
     if (!sesion) return noEncontrado(res);
     const puntos = await todas((desde, hasta) => supabase.from('puntos')
@@ -159,6 +164,7 @@ function rutasSupervisor(supabase) {
       .in('dispositivo_id', filtro.dispositivos)
       .order('fecha', { ascending: false }).order('id', { ascending: false }).limit(PAGINA_LISTAS);
     if (filtro.antes) consulta = consulta.lt('fecha', filtro.antes);
+    if (filtro.desde) consulta = consulta.gte('fecha', filtro.desde);
     res.json({ alertas: datos(await consulta), pagina: PAGINA_LISTAS });
   });
 
@@ -215,6 +221,7 @@ function rutasSupervisor(supabase) {
       .in('dispositivo_id', filtro.dispositivos)
       .order('fecha', { ascending: false }).order('id', { ascending: false }).limit(PAGINA_LISTAS);
     if (filtro.antes) consulta = consulta.lt('fecha', filtro.antes);
+    if (filtro.desde) consulta = consulta.gte('fecha', filtro.desde);
     res.json({ evidencias: datos(await consulta), pagina: PAGINA_LISTAS });
   });
 
@@ -226,7 +233,7 @@ function rutasSupervisor(supabase) {
     res.json({ url: firmado.signedUrl, tipo: evidencia.tipo, expira_s: 300 });
   });
 
-  const CAMPOS_CONDUCTOR = 'id,nombre,activo,rostro_registrado,rostro_actualizado';
+  const CAMPOS_CONDUCTOR = 'id,nombre,activo,rostro_registrado,rostro_actualizado,consentimiento_en';
   const nombreValido = n => typeof n === 'string' && n.trim().length >= 1 && n.trim().length <= 80;
 
   r.get('/conductores', async (req, res) => {
@@ -252,8 +259,11 @@ function rutasSupervisor(supabase) {
 
   r.post('/conductores', async (req, res) => {
     if (!nombreValido(req.body?.nombre)) return res.status(400).json({ error: 'Nombre de 1 a 80 caracteres' });
+    if (req.body?.consentimiento !== true)
+      return res.status(400).json({ error: 'Se requiere el consentimiento informado del conductor' });
     const conductor = datos(await supabase.from('conductores')
-      .insert({ supervisor_id: req.usuario.id, nombre: req.body.nombre.trim() })
+      .insert({ supervisor_id: req.usuario.id, nombre: req.body.nombre.trim(),
+                consentimiento_en: new Date().toISOString() })
       .select(CAMPOS_CONDUCTOR).single());
     res.status(201).json({ conductor });
   });

@@ -62,6 +62,24 @@ class PruebasRecorrido(unittest.TestCase):
         self.assertEqual(self.puntos(), 1 + 3)
         self.assertLess(self.recorrido.distancia_m, 1)
 
+    def test_tramo_sin_senal_no_se_une_y_marca_distancia_parcial(self):
+        for i in range(20):
+            self.recorrido.registrar(lectura(32.5 + 10 * i * 0.5 * METRO, 36.0), i * 0.5)
+        antes = self.recorrido.distancia_m
+        for i in range(20, 140):   # 60 s sin senal
+            self.recorrido.registrar(dict(valido=False), i * 0.5)
+        lejos = 32.5 + 10 * 70 * METRO
+        for i in range(140, 160):
+            self.recorrido.registrar(lectura(lejos + 10 * (i - 140) * 0.5 * METRO, 36.0), i * 0.5)
+        datos = self.cierre()
+        self.assertTrue(datos["parcial"])
+        self.assertLess(datos["distancia_m"] - antes, 150)   # no se suman los ~600 m del hueco
+
+    def test_recorrido_continuo_no_es_parcial(self):
+        for i in range(100):
+            self.recorrido.registrar(lectura(32.5 + 10 * i * 0.5 * METRO, 36.0), i * 0.5)
+        self.assertFalse(self.cierre()["parcial"])
+
     def test_cierre_tras_apagon_conserva_la_calificacion(self):
         for i in range(360):
             t = i * 0.5

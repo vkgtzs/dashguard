@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import '../datos.dart';
 import '../formato.dart';
 import '../modelos.dart';
+import '../sesion.dart';
 import 'comunes.dart';
 
 class PantallaEvidencias extends StatefulWidget {
@@ -120,20 +122,9 @@ class _PantallaEvidenciaState extends State<PantallaEvidencia> {
                       );
                     },
                   )
-                : Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.videocam_outlined,
-                            size: 64, color: Theme.of(context).colorScheme.outline),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: () => _abrir(() => urlEvidencia(e.id)),
-                          icon: const Icon(Icons.play_arrow),
-                          label: const Text('Reproducir video'),
-                        ),
-                      ],
-                    ),
+                : _ReproductorVideo(
+                    evidenciaId: e.id,
+                    alAbrirFuera: () => _abrir(() => urlEvidencia(e.id)),
                   ),
           ),
           SafeArea(
@@ -158,4 +149,190 @@ class _PantallaEvidenciaState extends State<PantallaEvidencia> {
       ),
     );
   }
+}
+
+/// Reproduce el video dentro de la app con el enlace firmado del backend
+class _ReproductorVideo extends StatefulWidget {
+  const _ReproductorVideo({required this.evidenciaId, required this.alAbrirFuera});
+
+  final String evidenciaId;
+
+  /// Respaldo si el telefono no puede reproducirlo
+  final VoidCallback alAbrirFuera;
+
+  @override
+  State<_ReproductorVideo> createState() => _ReproductorVideoState();
+}
+
+class _ReproductorVideoState extends State<_ReproductorVideo> {
+  VideoPlayerController? _control;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _preparar();
+  }
+
+  @override
+  void dispose() {
+    _control?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _preparar() async {
+    VideoPlayerController? control;
+    try {
+      final url = await urlEvidencia(widget.evidenciaId);
+      control = VideoPlayerController.networkUrl(Uri.parse(url));
+      await control.initialize();
+    } catch (e) {
+      await control?.dispose();
+      if (!mounted) return;
+      setState(() => _error = e is ErrorApp ? e.mensaje : 'No se pudo cargar el video');
+      return;
+    }
+    if (!mounted) {
+      await control.dispose();
+      return;
+    }
+    setState(() => _control = control);
+    // En web el navegador puede bloquear la reproduccion automatica, no es un error
+    control.play().catchError((_) {});
+  }
+
+  void _reintentar() {
+    final anterior = _control;
+    setState(() {
+      _control = null;
+      _error = null;
+    });
+    anterior?.dispose();
+    _preparar();
+  }
+
+  void _alternar(VideoPlayerValue v) {
+    final control = _control;
+    if (control == null) return;
+    if (v.isPlaying) {
+      control.pause();
+    } else if (v.position >= v.duration) {
+      control.seekTo(Duration.zero).then((_) => control.play());
+    } else {
+      control.play();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final error = _error;
+    if (error != null) return _vistaError(context, error);
+    final control = _control;
+    if (control == null) return const Center(child: CircularProgressIndicator());
+
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: control,
+      builder: (context, v, _) {
+        if (v.hasError) return _vistaError(context, 'No se pudo reproducir el video');
+        final terminado = !v.isPlaying && v.position >= v.duration;
+        return Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: v.aspectRatio,
+                  child: GestureDetector(
+                    onTap: () => _alternar(v),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        VideoPlayer(control),
+                        if (!v.isPlaying)
+                          Container(
+                            decoration: const BoxDecoration(
+                              color: Colors.black45,
+                              shape: BoxShape.circle,
+                            ),
+                            padding: const EdgeInsets.all(12),
+                            child: Icon(
+                              terminado ? Icons.replay : Icons.play_arrow,
+                              size: 48,
+                              color: Colors.white,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: VideoProgressIndicator(
+                control,
+                allowScrubbing: true,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+            Row(
+              children: [
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: v.isPlaying ? 'Pausar' : 'Reproducir',
+                  icon: Icon(v.isPlaying
+                      ? Icons.pause
+                      : terminado
+                          ? Icons.replay
+                          : Icons.play_arrow),
+                  onPressed: () => _alternar(v),
+                ),
+                Text('${_tiempo(v.position)} / ${_tiempo(v.duration)}'),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Abrir en otra aplicación',
+                  icon: const Icon(Icons.open_in_new),
+                  onPressed: widget.alAbrirFuera,
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _vistaError(BuildContext context, String mensaje) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.videocam_off_outlined,
+                size: 48, color: Theme.of(context).colorScheme.outline),
+            const SizedBox(height: 12),
+            Text(mensaje, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _reintentar,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: widget.alAbrirFuera,
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Abrir en otra aplicación'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _tiempo(Duration d) {
+  final s = d.inSeconds;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 }

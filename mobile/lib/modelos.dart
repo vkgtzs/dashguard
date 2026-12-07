@@ -40,11 +40,17 @@ class Dispositivo {
     this.distanciaTotalM = 0,
     this.bateria,
     this.zona,
+    this.limiteAplicadoKmh,
+    this.limiteAplicadoEn,
   });
 
   final String id;
   final String nombre;
   final int limiteVelocidadKmh;
+
+  // limite que el dispositivo confirmo haber aplicado (RF-02)
+  final int? limiteAplicadoKmh;
+  final DateTime? limiteAplicadoEn;
   final DateTime? vistoEn;
 
   final Punto? ultimaPosicion;
@@ -73,6 +79,8 @@ class Dispositivo {
         recorridos: recorridos,
         distanciaTotalM: distanciaTotalM,
         bateria: bateria,
+        limiteAplicadoKmh: limiteAplicadoKmh,
+        limiteAplicadoEn: limiteAplicadoEn,
       );
 
   factory Dispositivo.fromJson(Map<String, dynamic> j) => Dispositivo(
@@ -88,6 +96,8 @@ class Dispositivo {
         distanciaTotalM: (j['distancia_total_m'] as num?)?.toDouble() ?? 0,
         bateria: j['bateria'] == null ? null : Bateria.fromJson(j['bateria'] as Map<String, dynamic>),
         zona: j['zona'] == null ? null : Zona.fromJson(j['zona'] as Map<String, dynamic>),
+        limiteAplicadoKmh: (j['limite_aplicado_kmh'] as num?)?.toInt(),
+        limiteAplicadoEn: _fecha(j['limite_aplicado_en']),
       );
 }
 
@@ -101,6 +111,7 @@ class Sesion {
     this.distanciaM,
     this.conductor,
     this.valido,
+    this.parcial,
   });
 
   final String id;
@@ -115,6 +126,9 @@ class Sesion {
 
   final bool? valido;
 
+  // la distancia excluye tramos sin senal (RF-16)
+  final bool? parcial;
+
   factory Sesion.fromJson(Map<String, dynamic> j) => Sesion(
         id: j['id'] as String,
         dispositivoId: j['dispositivo_id'] as String,
@@ -124,6 +138,7 @@ class Sesion {
         distanciaM: (j['distancia_m'] as num?)?.toDouble(),
         conductor: (j['conductores'] as Map<String, dynamic>?)?['nombre'] as String?,
         valido: j['valido'] as bool?,
+        parcial: j['distancia_parcial'] as bool?,
       );
 }
 

@@ -9,6 +9,11 @@ String fechaHora(DateTime fecha) {
   return '${_dos(f.day)}/${_dos(f.month)}/${f.year} ${_dos(f.hour)}:${_dos(f.minute)}';
 }
 
+String soloFecha(DateTime fecha) {
+  final f = fecha.toLocal();
+  return '${_dos(f.day)}/${_dos(f.month)}/${f.year}';
+}
+
 String hora(DateTime fecha) {
   final f = fecha.toLocal();
   return '${_dos(f.hour)}:${_dos(f.minute)}:${_dos(f.second)}';

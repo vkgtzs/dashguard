@@ -37,6 +37,19 @@ class _PantallaConductoresState extends State<PantallaConductores> {
   Future<void> _agregar() async {
     final nombre = await pedirTexto(context, titulo: 'Nuevo conductor', etiqueta: 'Nombre');
     if (nombre == null || nombre.isEmpty || !mounted) return;
+    final acepta = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Consentimiento del conductor'),
+        content: Text('Confirmo que informé a $nombre que DashGuard registra su rostro, '
+            'su ubicación y sus recorridos, y que otorgó su consentimiento.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmo')),
+        ],
+      ),
+    );
+    if (acepta != true || !mounted) return;
     try {
       final conductor = await crearConductor(nombre);
       if (!mounted) return;

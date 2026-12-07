@@ -49,6 +49,7 @@ async function aplicar(supabase, dispositivo, { id, tipo, datos: d }) {
     case 'sesion_fin': {
       const cierre = { fin: d.fecha, distancia_m: d.distancia_m,
                        valido: d.valido ?? d.distancia_m >= DISTANCIA_MINIMA_VALIDA_M };
+      if (d.parcial != null) cierre.distancia_parcial = d.parcial;
       return datos(await supabase.from('sesiones')
         .update(cierre)
         .eq('id', d.sesion_id).eq('dispositivo_id', dispositivo.id));
@@ -179,6 +180,11 @@ function rutasDispositivo(supabase) {
       cambios.bateria_porcentaje = bateria;
       cambios.bateria_cargando = req.query.cargando === '1';
       cambios.bateria_fecha = cambios.visto_en;
+    }
+    const aplicado = Number(req.query.limite);
+    if (req.query.limite != null && Number.isInteger(aplicado) && aplicado >= 10 && aplicado <= 200) {
+      cambios.limite_aplicado_kmh = aplicado;
+      cambios.limite_aplicado_en = cambios.visto_en;
     }
     datos(await supabase.from('dispositivos').update(cambios).eq('id', id));
     res.json({ limite_velocidad_kmh, zona, conductores, comandos });

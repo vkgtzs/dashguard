@@ -87,6 +87,25 @@ class PruebasVelocidad(unittest.TestCase):
         resultados = [detector.actualizar(v, 80) for v in (90, 90, 90, 70, 90, 90, 90)]
         self.assertEqual(resultados.count(True), 2)
 
+    def test_misma_lectura_gps_no_se_cuenta_dos_veces(self):
+        detector = DetectorExceso()
+        # el ciclo corre cada 0.5 s y el GPS entrega una lectura por segundo
+        marcas = [10.0, 10.0, 11.0, 11.0, 12.0, 12.0]
+        resultados = [detector.actualizar(90, 80, marca=m) for m in marcas]
+        self.assertEqual(resultados, [False, False, False, False, True, False])
+
+    def test_exceso_requiere_dos_segundos(self):
+        detector = DetectorExceso()
+        resultados = [detector.actualizar(90, 80, marca=m) for m in (10.0, 10.4, 10.8, 11.2, 11.9)]
+        self.assertEqual(resultados, [False, False, False, False, True])
+
+    def test_lectura_invalida_interrumpe_el_exceso(self):
+        detector = DetectorExceso()
+        lecturas = [(90, True), (90, True), (90, False), (90, True), (90, True)]
+        resultados = [detector.actualizar(v, 80, marca=10.0 + i, valida=ok)
+                      for i, (v, ok) in enumerate(lecturas)]
+        self.assertEqual(resultados, [False] * 5)
+
 
 class PruebasMovimiento(unittest.TestCase):
     QUIETO = dict(imu_valida=True, magnitud_ms2=GRAVEDAD, gx_grados_s=0, gy_grados_s=0, gz_grados_s=0)
@@ -208,7 +227,8 @@ class PruebasColaYSincronizacion(unittest.TestCase):
         sincronizar.consultar_estado(self.db, self.CONFIG, estado)
         sincronizar.consultar_estado(self.db, self.CONFIG, estado, bateria=dict(porcentaje=57, cargando=True))
         self.assertTrue(urls[0].endswith("/dispositivo/estado"))
-        self.assertTrue(urls[1].endswith("/dispositivo/estado?bateria=57&cargando=1"))
+        # la segunda consulta ya confirma el limite recibido en la primera (RF-02)
+        self.assertTrue(urls[1].endswith("/dispositivo/estado?bateria=57&cargando=1&limite=60"))
 
     def test_backend_debe_ser_https(self):
         ruta = Path(self.carpeta.name) / "dispositivo.json"

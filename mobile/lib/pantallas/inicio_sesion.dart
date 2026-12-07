@@ -51,6 +51,7 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
     try {
       await reenviarCodigoRegistro(correo);
     } on ErrorApp {
+      // Se continúa a la verificación aunque el reenvío falle.
     }
     if (!mounted) return;
     setState(() => _error = null);

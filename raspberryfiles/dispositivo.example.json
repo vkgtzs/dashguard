@@ -1,0 +1,5 @@
+{
+  "backend": "https://dashguard.onrender.com",
+  "dispositivo_id": "nombre-del-vehiculo",
+  "token": "token de 43 caracteres que entrega la app al agregar el vehículo"
+}

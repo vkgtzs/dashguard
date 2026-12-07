@@ -211,3 +211,41 @@ test('supervisor: zona permitida se valida', async () => {
   const alerta = validarRegistro({ id: ID, tipo: 'alerta', datos: { tipo: 'fuera_de_zona', fecha: FECHA } });
   assert.equal(alerta.datos.tipo, 'fuera_de_zona');
 });
+
+test('sesion_fin: parcial es opcional y debe ser booleano', () => {
+  const fin = extra => validarRegistro({ id: ID, tipo: 'sesion_fin',
+    datos: { sesion_id: SESION, fecha: FECHA, distancia_m: 120, ...extra } });
+  assert.equal(fin({}).datos.parcial, null);
+  assert.equal(fin({ parcial: true }).datos.parcial, true);
+  assert.throws(() => fin({ parcial: 1 }), /parcial/);
+});
+
+test('supervisor: filtro por fecha y consentimiento del conductor', async () => {
+  const supabase = supabaseSimulado({ data: [{ id: 'pi-1' }], error: null });
+  supabase.auth.getUser = async () => ({ data: { user: { id: 'u-1' } }, error: null });
+  await conServidor(supabase, async base => {
+    const cabeceras = { Authorization: 'Bearer valido', 'Content-Type': 'application/json' };
+    const pedir = ruta => fetch(base + ruta, { headers: cabeceras });
+    assert.equal((await pedir('/api/sesiones?desde=hoy')).status, 400);
+    assert.equal((await pedir('/api/sesiones?desde=2026-11-23T08:00:00Z&antes=2026-11-24T08:00:00Z')).status, 200);
+    assert.equal((await pedir('/api/alertas?desde=2026-11-23T08:00:00Z')).status, 200);
+    const alta = cuerpo => fetch(base + '/api/conductores', { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) });
+    assert.equal((await alta({ nombre: 'Vale' })).status, 400);
+    assert.equal((await alta({ nombre: 'Vale', consentimiento: true })).status, 201);
+  });
+});
+
+test('estado: el dispositivo confirma el limite que aplico', async () => {
+  const escrituras = [];
+  const supabase = supabaseSimulado({ data: { id: 'pi-1', supervisor_id: 'u-1', limite_velocidad_kmh: 90 }, error: null },
+                                    escrituras);
+  await conServidor(supabase, async base => {
+    const cabeceras = { Authorization: 'Bearer ' + 'x'.repeat(40) };
+    assert.equal((await fetch(base + '/dispositivo/estado?limite=90&bateria=80', { headers: cabeceras })).status, 200);
+    assert.equal((await fetch(base + '/dispositivo/estado?limite=5', { headers: cabeceras })).status, 200);
+  });
+  const cambios = escrituras.filter(e => e.tabla === 'dispositivos' && e.nombre === 'update').map(e => e.args[0]);
+  assert.equal(cambios[0].limite_aplicado_kmh, 90);
+  assert.equal(cambios[0].bateria_porcentaje, 80);
+  assert.equal('limite_aplicado_kmh' in cambios[1], false);
+});

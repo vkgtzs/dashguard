@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shutil
 import sqlite3
 import time
 import uuid
@@ -96,6 +97,26 @@ def encolar_evidencia(db, ruta, tipo, datos):
         db.execute("INSERT INTO cola(id,tipo,datos_json,creado) VALUES(?,?,?,?)",
                    (str(uuid.uuid4()), "evidencia", json.dumps(ficha, allow_nan=False), ahora_utc()))
     return identificador
+
+
+# RNF-01: reserva minima libre en la microSD antes de cada captura
+RESERVA_BYTES = 2 * 1024 ** 3
+
+
+def liberar_espacio(db, carpeta, reserva=RESERVA_BYTES, espacio=shutil.disk_usage):
+    """Borra las evidencias que el servidor ya confirmo, de la mas antigua a la mas nueva,
+    hasta dejar la reserva libre. Devuelve False si aun asi no alcanza."""
+    if espacio(carpeta).free >= reserva:
+        return True
+    filas = db.execute("SELECT ruta FROM archivos WHERE confirmado IS NOT NULL "
+                       "ORDER BY confirmado, rowid").fetchall()
+    for fila in filas:
+        ruta = Path(fila["ruta"])
+        if ruta.is_file():
+            ruta.unlink()
+            if espacio(carpeta).free >= reserva:
+                return True
+    return espacio(carpeta).free >= reserva
 
 
 def archivos_pendientes(db, limite=5):

@@ -1,11 +1,11 @@
 {
-    "name": "dashguard",
-    "short_name": "dashguard",
+    "name": "DashGuard",
+    "short_name": "DashGuard",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#00753F",
+    "description": "Supervisión vehicular con ubicación, recorridos, alertas y evidencias.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

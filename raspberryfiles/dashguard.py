@@ -34,6 +34,7 @@ SATELITES_MINIMOS = 5
 HDOP_MAXIMO_DISTANCIA = 3
 VELOCIDAD_MAXIMA_CREIBLE_KMH = 160  # mas que esto entre dos puntos es salto del gps
 SALTOS_PARA_REINICIAR = 3
+SEGUNDOS_HUECO = 30  # sin posicion valida mas tiempo que esto: el tramo no se une (RF-16)
 DISTANCIA_MINIMA_VALIDA_M = 300
 VELOCIDAD_EN_MARCHA_KMH = 10
 SEGUNDOS_EN_MARCHA_MINIMOS = 60
@@ -65,7 +66,8 @@ class Recorrido:
             self.segundos_en_marcha = pendiente.get("segundos_en_marcha", 0)
             almacen.encolar(db, "sesion_fin", dict(
                 sesion_id=pendiente["id"], fecha=pendiente["ultima_fecha"],
-                distancia_m=self.distancia_m, valido=self.es_valido()))
+                distancia_m=self.distancia_m, valido=self.es_valido(),
+                parcial=pendiente.get("parcial", False)))
             almacen.guardar_ajuste(db, "sesion_abierta", None)
             log("Se cerro un recorrido que quedo abierto:", pendiente["id"])
             self._reiniciar()
@@ -77,11 +79,13 @@ class Recorrido:
         self._ultimo_punto = None
         self._instante_anterior = None
         self._saltos = 0
+        self.parcial = False
 
     def _guardar(self, fecha):
         almacen.guardar_ajuste(self.db, "sesion_abierta", dict(
             id=self.id, distancia_m=round(self.distancia_m, 1),
-            segundos_en_marcha=round(self.segundos_en_marcha), ultima_fecha=fecha))
+            segundos_en_marcha=round(self.segundos_en_marcha), ultima_fecha=fecha,
+            parcial=self.parcial))
 
     def es_valido(self):
         return (self.distancia_m >= DISTANCIA_MINIMA_VALIDA_M
@@ -116,17 +120,21 @@ class Recorrido:
         posicion = (lectura["latitud"], lectura["longitud"])
         if self._ultima_posicion:
             latitud, longitud, instante = self._ultima_posicion
-            paso = gps.distancia_m(latitud, longitud, *posicion)
-            implicita_kmh = paso / max(ahora - instante, 0.001) * 3.6
-            salto = (implicita_kmh > VELOCIDAD_MAXIMA_CREIBLE_KMH
-                     or (velocidad is not None and implicita_kmh > 2 * velocidad + 30))
-            if salto:
-                self._saltos += 1
-                if self._saltos < SALTOS_PARA_REINICIAR:
-                    return
-                self._ultima_posicion = None
-            elif velocidad is not None and velocidad >= VELOCIDAD_MINIMA_DISTANCIA_KMH:
-                self.distancia_m += paso
+            if ahora - instante > SEGUNDOS_HUECO:
+                self.parcial = True   # tramo sin senal: no se suma la union entre sus extremos
+            else:
+                paso = gps.distancia_m(latitud, longitud, *posicion)
+                implicita_kmh = paso / max(ahora - instante, 0.001) * 3.6
+                salto = (implicita_kmh > VELOCIDAD_MAXIMA_CREIBLE_KMH
+                         or (velocidad is not None and implicita_kmh > 2 * velocidad + 30))
+                if salto:
+                    self._saltos += 1
+                    if self._saltos < SALTOS_PARA_REINICIAR:
+                        return
+                    self._ultima_posicion = None
+                    self.parcial = True
+                elif velocidad is not None and velocidad >= VELOCIDAD_MINIMA_DISTANCIA_KMH:
+                    self.distancia_m += paso
         self._saltos = 0
         self._ultima_posicion = (*posicion, ahora)
 
@@ -141,7 +149,7 @@ class Recorrido:
         valido = self.es_valido()
         almacen.encolar(self.db, "sesion_fin", dict(
             sesion_id=self.id, fecha=almacen.ahora_utc(), distancia_m=round(self.distancia_m, 1),
-            valido=valido))
+            valido=valido, parcial=self.parcial))
         almacen.guardar_ajuste(self.db, "sesion_abierta", None)
         terminado, self.id = self.id, None
         if not valido:
@@ -204,6 +212,12 @@ def atender_comando(db, comando, estado_gps, recorrido):
     ruta = EVIDENCIAS / f"{time.strftime('%Y%m%d-%H%M%S')}-{comando['id'][:8]}.{extension}"
     datos = dict(fecha=almacen.ahora_utc(), sesion_id=recorrido.id,
                  comando_id=comando["id"], **posicion_actual(estado_gps))
+    if not almacen.liberar_espacio(db, EVIDENCIAS):
+        almacen.encolar(db, "comando_fallido", dict(
+            comando_id=comando["id"], error="almacenamiento lleno: menos de 2 GB libres"))
+        log("Captura rechazada: almacenamiento lleno")
+        sincronizar_ya.set()
+        return
     log("Capturando", tipo, "por comando", comando["id"])
     try:
         capturar(tipo, ruta)
@@ -394,7 +408,8 @@ def main():
             if recorrido.id:
                 recorrido.registrar(lectura, ahora)
                 limite = almacen.leer_ajuste(db, "limite_velocidad_kmh", LIMITE_PREDETERMINADO_KMH)
-                if exceso.actualizar(lectura["velocidad_kmh"], limite):
+                if exceso.actualizar(lectura["velocidad_kmh"], limite,
+                                     marca=lectura.get("marca_velocidad"), valida=senal_buena(lectura)):
                     almacen.encolar(db, "alerta", dict(
                         sesion_id=recorrido.id, tipo="exceso_velocidad", fecha=almacen.ahora_utc(),
                         **posicion_actual(estado_gps),

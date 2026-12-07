@@ -68,7 +68,8 @@ class _PantallaUbicacionState extends State<PantallaUbicacion> {
                     leading: const Icon(Icons.speed),
                     title: Text('${distancia(d.distanciaTotalM)} recorridos en total'),
                     subtitle: Text('${d.recorridos} recorridos · '
-                        'límite ${d.limiteVelocidadKmh} km/h'),
+                        'límite ${d.limiteVelocidadKmh} km/h'
+                        '${d.limiteAplicadoKmh == d.limiteVelocidadKmh ? ' (aplicado en el dispositivo)' : ' (pendiente de aplicar en el dispositivo)'}'),
                   ),
                 ],
               ),

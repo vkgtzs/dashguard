@@ -44,11 +44,13 @@ const validadores = {
 
   sesion_fin: d => {
     if (d.valido != null && typeof d.valido !== 'boolean') throw Error('valido debe ser true o false');
+    if (d.parcial != null && typeof d.parcial !== 'boolean') throw Error('parcial debe ser true o false');
     return {
       sesion_id: uuid(d.sesion_id, 'sesion_id'),
       fecha: fecha(d.fecha),
       distancia_m: numero(d.distancia_m, 'distancia_m', 0, 5e6),
       valido: d.valido ?? null,
+      parcial: d.parcial ?? null,
     };
   },
 

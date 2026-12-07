@@ -13,6 +13,7 @@
 
 static const char *TAG = "dashguard";
 
+/* Pines */
 #define PIN_SDA             6
 #define PIN_SCL             7
 #define PIN_INT_MPU         4
@@ -20,6 +21,7 @@ static const char *TAG = "dashguard";
 #define PIN_MOVIMIENTO      10
 #define PIN_PI_ENCENDIDA    1
 
+/* MPU-6050 */
 #define MPU_DIRECCION       0x68
 #define REG_MOT_THR         0x1F
 #define REG_MOT_DUR         0x20
@@ -35,31 +37,36 @@ static const char *TAG = "dashguard";
 #define REG_PWR_MGMT_2      0x6C
 #define REG_WHO_AM_I        0x75
 
+/* Deteccion de movimiento con el ESP despierto (mismos criterios que la Raspberry) */
 #define GRAVEDAD                9.80665f
-#define UMBRAL_ACEL_MS2         0.6f
-#define REPOSO_MINIMO_MS2       4.9f
+#define UMBRAL_ACEL_MS2         0.6f    /* desviacion de la magnitud respecto a la de reposo */
+#define REPOSO_MINIMO_MS2       4.9f    /* 0.5 g: una magnitud de reposo fuera de 0.5-1.5 g es invalida */
 #define REPOSO_MAXIMO_MS2       14.7f
 #define UMBRAL_GIRO_GRADOS_S    8.0f
 #define PERIODO_MS              100
-#define VENTANA_MUESTRAS        10
-#define MINIMO_EN_VENTANA       2
-#define RETENCION_MOVIMIENTO_MS 2000
+#define VENTANA_MUESTRAS        10      /* 1 s de muestras */
+#define MINIMO_EN_VENTANA       2       /* muestras con movimiento dentro de la ventana */
+#define RETENCION_MOVIMIENTO_MS 2000    /* la linea sigue en alto tras el ultimo movimiento */
 
-#define MOT_UMBRAL              20  // x2 mg = 40 mg
+/* Deteccion con el ESP dormido (registros del MPU) */
+#define MOT_UMBRAL              20      /* x 2 mg = 40 mg */
 #define MOT_DURACION_MS         20
 
-#define SEGUNDOS_PARA_VIAJE     3
-#define VENTANA_CONFIRMAR_MS    15000
+/* Encendido y apagado */
+#define SEGUNDOS_PARA_VIAJE     3       /* segundos con movimiento para despertar a la Pi */
+#define VENTANA_CONFIRMAR_MS    15000   /* con la Pi apagada, si no se confirma un viaje en este tiempo, dormir */
 #define PULSO_DESPERTAR_MS      200
-#define ESPERA_ARRANQUE_PI_MS   90000
+#define ESPERA_ARRANQUE_PI_MS   90000   /* tiempo para que la Pi arranque antes de otro pulso */
 #define MAX_PULSOS              3
-#define PI_APAGADA_CONFIRMAR_MS 30000
+#define PI_APAGADA_CONFIRMAR_MS 30000   /* la Pi debe verse apagada este tiempo */
 #define QUIETO_PARA_DORMIR_MS   60000
 #define REINTENTO_SIN_MPU_US    (5ULL * 60 * 1000000)
-#define REPORTE_ESTADO_MS       2000
+#define REPORTE_ESTADO_MS       2000    /* linea de estado en el monitor */
 
+/* Se conservan durante el deep sleep */
 RTC_DATA_ATTR static float offset_giro[3];
-// este mpu marca como 8 en reposo, no 9.81
+/* Magnitud que marca el acelerometro en reposo. Deberia ser 9.81 m/s2, pero muchos
+   MPU-6050 genericos traen error de fabrica (uno de prueba marcaba 8.0 quieto). */
 RTC_DATA_ATTR static float magnitud_reposo = GRAVEDAD;
 RTC_DATA_ATTR static bool giro_calibrado;
 
@@ -67,8 +74,8 @@ static i2c_master_bus_handle_t bus_i2c;
 static i2c_master_dev_handle_t mpu;
 
 typedef struct {
-    float ax, ay, az;
-    float gx, gy, gz;
+    float ax, ay, az;   /* m/s2 */
+    float gx, gy, gz;   /* grados/s, ya sin offset */
 } lectura_t;
 
 static int64_t ahora_ms(void)
@@ -89,6 +96,7 @@ static esp_err_t mpu_leer(uint8_t registro, uint8_t *datos, size_t cantidad)
 
 static void iniciar_gpio(void)
 {
+    /* Primero el nivel y despues el modo, para no mandar un pulso falso a la Pi */
     gpio_set_level(PIN_DESPERTAR_PI, 1);
     gpio_config_t despertar = {
         .pin_bit_mask = 1ULL << PIN_DESPERTAR_PI,
@@ -136,19 +144,21 @@ static bool mpu_presente(void)
     return mpu_leer(REG_WHO_AM_I, &identidad, 1) == ESP_OK && identidad == 0x68;
 }
 
+/* Lecturas continuas: acelerometro +-2 g, giroscopio +-250 grados/s, filtro de 44 Hz */
 static esp_err_t mpu_modo_activo(void)
 {
     esp_err_t error = ESP_OK;
-    error |= mpu_escribir(REG_PWR_MGMT_1, 0x01);
-    error |= mpu_escribir(REG_PWR_MGMT_2, 0x00);
+    error |= mpu_escribir(REG_PWR_MGMT_1, 0x01);    /* despierto, reloj del giroscopio X */
+    error |= mpu_escribir(REG_PWR_MGMT_2, 0x00);    /* todos los ejes encendidos */
     error |= mpu_escribir(REG_CONFIG, 0x03);
     error |= mpu_escribir(REG_GYRO_CONFIG, 0x00);
-    error |= mpu_escribir(REG_ACCEL_CONFIG, 0x01);
+    error |= mpu_escribir(REG_ACCEL_CONFIG, 0x01);  /* +-2 g; filtro pasa altas de 5 Hz para la deteccion */
     error |= mpu_escribir(REG_INT_ENABLE, 0x00);
     vTaskDelay(pdMS_TO_TICKS(50));
     return error;
 }
 
+/* Bajo consumo: solo acelerometro a 5 Hz, interrupcion de movimiento en INT */
 static esp_err_t mpu_modo_vigilancia(void)
 {
     esp_err_t error = ESP_OK;
@@ -158,13 +168,13 @@ static esp_err_t mpu_modo_vigilancia(void)
     error |= mpu_escribir(REG_MOT_THR, MOT_UMBRAL);
     error |= mpu_escribir(REG_MOT_DUR, MOT_DURACION_MS);
     error |= mpu_escribir(REG_MOT_DETECT_CTRL, 0x15);
-    error |= mpu_escribir(REG_INT_PIN_CFG, 0x30);
-    error |= mpu_escribir(REG_INT_ENABLE, 0x40);
+    error |= mpu_escribir(REG_INT_PIN_CFG, 0x30);   /* INT activo en alto, se mantiene hasta leerse */
+    error |= mpu_escribir(REG_INT_ENABLE, 0x40);    /* solo interrupcion de movimiento */
     vTaskDelay(pdMS_TO_TICKS(20));
-    error |= mpu_escribir(REG_PWR_MGMT_2, 0x47);
-    error |= mpu_escribir(REG_PWR_MGMT_1, 0x20);
+    error |= mpu_escribir(REG_PWR_MGMT_2, 0x47);    /* despertar a 5 Hz, giroscopio apagado */
+    error |= mpu_escribir(REG_PWR_MGMT_1, 0x20);    /* modo ciclo */
     vTaskDelay(pdMS_TO_TICKS(50));
-    error |= mpu_leer(REG_INT_STATUS, &estado, 1);
+    error |= mpu_leer(REG_INT_STATUS, &estado, 1);  /* limpia una interrupcion previa */
     return error;
 }
 
@@ -188,6 +198,7 @@ static bool mpu_leer_datos(lectura_t *lectura)
     return true;
 }
 
+/* El sensor debe estar quieto: se llama al primer encendido y antes de cada deep sleep */
 static void calibrar_giro(void)
 {
     float suma[3] = {0};
@@ -204,7 +215,7 @@ static void calibrar_giro(void)
             suma_magnitud += sqrtf(lectura.ax * lectura.ax + lectura.ay * lectura.ay + lectura.az * lectura.az);
             validas++;
         }
-        vTaskDelay(pdMS_TO_TICKS(10));  // con 5 ms redondeaba a 0 ticks
+        vTaskDelay(pdMS_TO_TICKS(10));  /* 1 tick: con FreeRTOS a 100 Hz, 5 ms redondea a 0 */
     }
     if (validas < 150) {
         offset_giro[0] = respaldo[0];
@@ -257,7 +268,7 @@ static void dormir(void)
         ESP_ERROR_CHECK(esp_deep_sleep_enable_gpio_wakeup(1ULL << PIN_INT_MPU, ESP_GPIO_WAKEUP_GPIO_HIGH));
     }
     ESP_LOGI(TAG, "A dormir hasta detectar movimiento");
-    // darle tiempo al usb de sacar los mensajes
+    /* El USB se apaga al dormir: dar tiempo a que salgan los ultimos mensajes */
     fflush(stdout);
     vTaskDelay(pdMS_TO_TICKS(200));
     esp_deep_sleep_start();
@@ -290,7 +301,7 @@ void app_main(void)
 
     int64_t ultimo_movimiento = -RETENCION_MOVIMIENTO_MS - 1;
     int64_t ultimo_segundo_contado = -1;
-    int segundos_con_movimiento = 0;
+    int segundos_con_movimiento = 0;   /* del viaje que aun no despierta a la Pi */
     int64_t pi_apagada_desde = pi_encendida() ? -1 : ahora_ms();
     int64_t ultimo_pulso = -ESPERA_ARRANQUE_PI_MS - 1;
     int pulsos = 0;
@@ -349,6 +360,8 @@ void app_main(void)
 
         bool quieto = t - ultimo_movimiento > QUIETO_PARA_DORMIR_MS;
         bool apagada_un_rato = !encendida && t - pi_apagada_desde > PI_APAGADA_CONFIRMAR_MS;
+        /* Se cuenta desde que la Pi se ve apagada: al despertar, o despues de que la Pi se apago.
+           Un reinicio breve del servicio en la Pi no alcanza a cumplir la ventana. */
         bool sin_viaje = !encendida && pulsos == 0 && t - pi_apagada_desde > VENTANA_CONFIRMAR_MS &&
                          segundos_con_movimiento < SEGUNDOS_PARA_VIAJE;
         bool pi_no_arranco = !encendida && pulsos >= MAX_PULSOS && !esperando_arranque;

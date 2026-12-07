@@ -22,11 +22,15 @@ Future<(Dispositivo, String)> crearDispositivo(String id, String nombre) async {
 }
 
 Future<Pagina<Sesion>> obtenerSesiones(String dispositivoId,
-        {DateTime? antes, bool incluirNoValidos = false}) =>
+        {DateTime? antes, bool incluirNoValidos = false, DateTime? dia}) =>
     _pagina('/api/sesiones', 'sesiones', Sesion.fromJson,
         dispositivoId: dispositivoId,
-        antes: antes,
-        extra: {if (incluirNoValidos) 'incluir_no_validos': '1'});
+        // con un dia elegido, la primera pagina termina al final de ese dia (RF-12)
+        antes: antes ?? dia?.add(const Duration(days: 1)),
+        extra: {
+          if (incluirNoValidos) 'incluir_no_validos': '1',
+          if (dia != null) 'desde': dia.toUtc().toIso8601String(),
+        });
 
 Future<List<Punto>> obtenerPuntos(String sesionId) async {
   final json = await _llamar('GET', '/api/sesiones/$sesionId');
@@ -93,7 +97,8 @@ Future<List<Conductor>> obtenerConductores() async {
 }
 
 Future<Conductor> crearConductor(String nombre) async {
-  final json = await _llamar('POST', '/api/conductores', cuerpo: {'nombre': nombre});
+  final json = await _llamar('POST', '/api/conductores',
+      cuerpo: {'nombre': nombre, 'consentimiento': true});
   return Conductor.fromJson(json['conductor'] as Map<String, dynamic>);
 }
 

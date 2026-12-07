@@ -183,7 +183,8 @@ class _PantallaMapaRecorridoState extends State<PantallaMapaRecorrido> {
               ],
             ),
             const SizedBox(height: 4),
-            Text('${fechaHora(s.inicio)} · ${distancia(s.distanciaM)}'),
+            Text('${fechaHora(s.inicio)} · ${distancia(s.distanciaM)}'
+                '${s.parcial == true ? ' (parcial, con tramos sin señal)' : ''}'),
             const SizedBox(height: 4),
             Text(
               _seleccion ?? 'Toca un punto del mapa para ver la hora y la velocidad',

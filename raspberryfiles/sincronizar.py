@@ -74,9 +74,13 @@ def una_vez(db, config, enviar=urlopen):
 
 
 def consultar_estado(db, config, enviar=urlopen, bateria=None):
-    ruta = "/dispositivo/estado"
+    parametros = []
     if bateria:
-        ruta += f"?bateria={bateria['porcentaje']}&cargando={int(bateria['cargando'])}"
+        parametros.append(f"bateria={bateria['porcentaje']}&cargando={int(bateria['cargando'])}")
+    limite = almacen.leer_ajuste(db, "limite_velocidad_kmh")
+    if limite is not None:
+        parametros.append(f"limite={int(limite)}")  # RF-02: confirma el limite que ya aplica
+    ruta = "/dispositivo/estado" + ("?" + "&".join(parametros) if parametros else "")
     estado = _peticion(config, ruta, enviar=enviar)
     almacen.guardar_ajuste(db, "limite_velocidad_kmh", estado["limite_velocidad_kmh"])
     almacen.guardar_ajuste(db, "zona", estado.get("zona"))

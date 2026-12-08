@@ -13,6 +13,13 @@ SEGUNDOS_VIDEO = 10
 ESPERA_EXPOSICION_S = 1.5
 GIRAR_180 = True  # la camara va de cabeza en la carcasa
 
+# Tiempo maximo de cada operacion: si la camara deja de entregar imagen,
+# libcamera se queda esperando y la captura no terminaria nunca.
+LIMITE_FOTO_S = 20
+LIMITE_VIDEO_EXTRA_S = 20
+LIMITE_CUADRO_S = 5
+LIMITE_CIERRE_S = 5
+
 PIN_LED = 26
 _led = None
 
@@ -27,6 +34,43 @@ def _indicador():
             print("LED indicador no disponible:", error, flush=True)
             _led = False
     return _led or None
+
+
+class CamaraSinRespuesta(RuntimeError):
+    pass
+
+
+def _apagar_led():
+    led = _indicador()
+    if led:
+        led.off()
+
+
+def con_limite(funcion, segundos):
+    resultado = {}
+
+    def trabajo():
+        try:
+            resultado["valor"] = funcion()
+        except BaseException as error:
+            resultado["error"] = error
+
+    hilo = threading.Thread(target=trabajo, daemon=True)
+    hilo.start()
+    hilo.join(segundos)
+    if hilo.is_alive():
+        _apagar_led()
+        raise CamaraSinRespuesta(f"la camara no respondio en {segundos:g} s")
+    if "error" in resultado:
+        raise resultado["error"]
+    return resultado.get("valor")
+
+
+def _cerrar(camara):
+    try:
+        con_limite(camara.close, LIMITE_CIERRE_S)
+    except Exception as error:
+        print("No se pudo cerrar la camara:", error, flush=True)
 
 
 @contextmanager
@@ -47,7 +91,11 @@ def _orientacion():
     return Transform(hflip=GIRAR_180, vflip=GIRAR_180)
 
 
-def tomar_foto(ruta):
+def tomar_foto(ruta, limite=LIMITE_FOTO_S):
+    con_limite(lambda: _tomar_foto(ruta), limite)
+
+
+def _tomar_foto(ruta):
     from picamera2 import Picamera2
 
     with candado, _camara_en_uso():
@@ -64,7 +112,11 @@ def tomar_foto(ruta):
             camara.close()
 
 
-def grabar_video(ruta, segundos=SEGUNDOS_VIDEO):
+def grabar_video(ruta, segundos=SEGUNDOS_VIDEO, limite=None):
+    con_limite(lambda: _grabar_video(ruta, segundos), limite or segundos + LIMITE_VIDEO_EXTRA_S)
+
+
+def _grabar_video(ruta, segundos):
     from picamera2 import Picamera2
     from picamera2.encoders import H264Encoder
     from picamera2.outputs import FfmpegOutput
@@ -95,7 +147,7 @@ def cuadros(tamano=RESOLUCION_ANALISIS):
                 transform=_orientacion()))
             camara.start()
             time.sleep(ESPERA_EXPOSICION_S)
-            yield lambda: camara.capture_array("main")
-            camara.stop()
+            yield lambda: con_limite(lambda: camara.capture_array("main"), LIMITE_CUADRO_S)
+            con_limite(camara.stop, LIMITE_CIERRE_S)
         finally:
-            camara.close()
+            _cerrar(camara)

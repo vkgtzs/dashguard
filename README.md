@@ -120,4 +120,4 @@ Todas las rutas usan HTTPS. Las rutas `/dispositivo` requieren el token del disp
 | Componente | Comando | Pruebas |
 |---|---|---|
 | Backend | `cd backend && npm test` | 18 |
-| Dispositivo | `cd raspberryfiles && python3 -m unittest discover -s pruebas -t .` | 74 |
+| Dispositivo | `cd raspberryfiles && python3 -m unittest discover -s pruebas -t .` | 79 |
